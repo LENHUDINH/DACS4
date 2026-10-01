@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Decorative, locally rendered artwork. Each landscape layer moves independently. -->
+<div th:fragment="scene" class="connection-scene" data-connection-scene aria-hidden="true">
+    <div class="scene-night"></div>
+    <div class="scene-love-drift"><span>♡</span><span>♥</span><span>♡</span><span>✧</span><span>♥</span></div>
+    <div class="scene-stars"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="scene-sun" data-scene-depth="0.3"></div>
+    <svg class="scene-layer scene-far" data-scene-depth="0.45" viewBox="0 0 640 400" preserveAspectRatio="none"><path d="M0 245 Q75 170 145 220 T285 210 T420 192 T640 200 V400 H0Z"/></svg>
+    <svg class="scene-layer scene-middle" data-scene-depth="0.8" viewBox="0 0 640 400" preserveAspectRatio="none"><path d="M0 280 Q100 215 205 280 T395 265 T640 235 V400 H0Z"/></svg>
+    <div class="scene-connection" data-scene-depth="1.1"><span class="scene-ring scene-ring-one"></span><span class="scene-ring scene-ring-two"></span><span class="scene-heart"><span class="scene-heart-glyph">♥</span></span><span class="scene-spark scene-spark-one">✦</span><span class="scene-spark scene-spark-two">✧</span></div>
+    <svg class="scene-layer scene-near" data-scene-depth="1.35" viewBox="0 0 640 400" preserveAspectRatio="none"><path d="M0 320 Q90 285 205 340 T430 325 T640 310 V400 H0Z"/></svg>
+    <div class="scene-note scene-note-one" data-scene-depth="0.6"><span>♡</span> Một chút tình cờ.</div>
+    <div class="scene-note scene-note-two" data-scene-depth="0.9"><span>↗</span> Một người đồng điệu.</div>
+    <span class="scene-caption">HAI CÂU CHUYỆN. MỘT ĐIỂM CHẠM.</span>
+</div>
+</body>
+</html>

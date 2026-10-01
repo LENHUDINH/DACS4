@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Kiểm duyệt')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navigation}"></nav>
+<main class="container app-main" style="max-width: 1000px">
+    <h1 class="h2 mb-1">Kiểm duyệt nội dung</h1>
+    <p class="text-secondary mb-4">Duyệt báo cáo của người dùng và các tin nhắn bị hệ thống gắn cờ nhạy cảm.</p>
+    <div class="alert alert-danger d-none" data-page-error role="alert"></div>
+    <div class="alert alert-success d-none" data-page-success role="status"></div>
+
+    <div class="card app-card mb-4"><div class="card-body">
+        <h2 class="h5 mb-3">Xác thực hồ sơ</h2>
+        <p class="small text-secondary">Cấp hoặc thu hồi huy hiệu ✓ hiển thị trên thẻ hồ sơ.</p>
+        <div class="d-flex flex-wrap gap-2 align-items-end">
+            <div><label class="form-label" for="verifyUserId">Mã người dùng</label><input class="form-control form-control-sm" id="verifyUserId" type="number" min="1" style="max-width:150px"></div>
+            <button class="btn btn-sm btn-rose" type="button" data-verify-grant>Cấp huy hiệu</button>
+            <button class="btn btn-sm btn-outline-secondary" type="button" data-verify-revoke>Thu hồi</button>
+        </div>
+    </div></div>
+
+    <ul class="nav nav-pills settings-tabs flex-wrap gap-2 mb-4" role="tablist">
+        <li class="nav-item" role="presentation"><button class="nav-link active" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#admin-reports" aria-selected="true">Báo cáo người dùng</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#admin-messages" aria-selected="false">Tin nhắn nhạy cảm</button></li>
+    </ul>
+
+    <div class="tab-content">
+        <section class="tab-pane fade show active" id="admin-reports" role="tabpanel" aria-label="Báo cáo">
+            <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                <label class="form-label mb-0 small" for="reportStatusFilter">Trạng thái</label>
+                <select class="form-select form-select-sm" id="reportStatusFilter" style="max-width: 220px">
+                    <option value="">Tất cả</option>
+                    <option value="OPEN">Đang mở</option>
+                    <option value="REVIEWED">Đã xem</option>
+                    <option value="RESOLVED">Đã xử lý</option>
+                    <option value="DISMISSED">Bỏ qua</option>
+                </select>
+                <button class="btn btn-sm btn-outline-secondary" type="button" data-report-reload>Tải lại</button>
+            </div>
+            <div class="vstack gap-2" data-report-list></div>
+        </section>
+
+        <section class="tab-pane fade" id="admin-messages" role="tabpanel" aria-label="Tin nhắn nhạy cảm">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <p class="small text-secondary mb-0">Tin nhắn bị lọc từ khoá hoặc chứa liên kết/số điện thoại.</p>
+                <button class="btn btn-sm btn-outline-secondary" type="button" data-message-reload>Tải lại</button>
+            </div>
+            <div class="vstack gap-2" data-sensitive-list></div>
+        </section>
+    </div>
+</main>
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js"></script><script src="/js/admin.js"></script>
+</body>
+</html>

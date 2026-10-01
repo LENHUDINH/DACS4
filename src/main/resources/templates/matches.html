@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Kết nối & lịch sử')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navigation}"></nav>
+<main class="container app-main">
+    <div class="connections-heading"><div><p class="eyebrow mb-2">Mỗi cuộc gặp, một câu chuyện</p><h1 class="h2 mb-2">Những kết nối của bạn</h1><p class="text-secondary mb-0">Tiếp tục trò chuyện, nhìn lại các cuộc gặp và hoàn tác khi lỡ hủy kết nối.</p></div><span class="connections-symbol" aria-hidden="true">♡</span></div>
+    <div class="connection-toolbar app-card p-3 my-4">
+        <nav class="connection-tabs" aria-label="Danh sách kết nối"><button type="button" data-match-view="active" aria-pressed="true">Đang kết nối</button><button type="button" data-match-view="history" aria-pressed="false">Lịch sử ghép đôi</button></nav>
+        <div class="connection-filters"><div data-status-filter-wrap hidden><label for="matchStatus" class="form-label small">Trạng thái</label><select id="matchStatus" class="form-select form-select-sm"><option value="">Tất cả trạng thái</option><option value="ACTIVE">Đang kết nối</option><option value="UNMATCHED">Đã hủy</option><option value="BLOCKED">Không khả dụng</option></select></div><div><label for="matchSource" class="form-label small">Cách gặp nhau</label><select id="matchSource" class="form-select form-select-sm"><option value="">Tất cả kết nối</option><option value="MUTUAL_LIKE">Cùng thích nhau</option><option value="RANDOM">Ghép ngẫu nhiên</option></select></div></div>
+    </div>
+    <p class="small text-secondary" data-history-help hidden>Chỉ người đã hủy mới được hoàn tác trong <strong data-undo-window>10 phút</strong>. Việc chặn hoặc bỏ chặn không khôi phục kết nối.</p>
+    <div class="connection-undo mb-4" data-undo-banner hidden role="status"><div><strong>Đã hủy kết nối.</strong><p class="small mb-0" data-undo-description></p></div><button class="btn btn-rose btn-sm" type="button" data-quick-undo>Hoàn tác</button><button class="btn btn-sm btn-outline-secondary" type="button" data-dismiss-undo aria-label="Đóng thông báo hoàn tác">×</button></div>
+    <div class="alert alert-danger d-none" data-page-error role="alert"></div>
+    <p class="small text-secondary mb-3" data-match-count role="status">Đang tải kết nối…</p>
+    <div class="row g-3" data-match-list aria-busy="true"></div>
+    <nav class="connection-pagination mt-4" aria-label="Phân trang kết nối"><button class="btn btn-sm btn-outline-secondary" type="button" data-match-prev disabled>← Trang trước</button><span class="small text-secondary" data-match-page>Trang 1</span><button class="btn btn-sm btn-outline-secondary" type="button" data-match-next disabled>Trang sau →</button></nav>
+    <dialog class="connection-confirm" data-unmatch-dialog aria-labelledby="unmatch-title" aria-describedby="unmatch-description"><form method="dialog"><span class="connection-confirm-icon" aria-hidden="true">♡</span><h2 class="h4" id="unmatch-title">Bạn muốn hủy kết nối?</h2><p id="unmatch-description" class="text-secondary">Cuộc trò chuyện sẽ tạm đóng. Bạn có thể hoàn tác trong thời hạn cho phép nếu kết nối vẫn đủ điều kiện.</p><p class="small text-secondary">Lịch sử tin nhắn được giữ lại. Cuộc gọi đang diễn ra sẽ kết thúc.</p><div class="d-flex justify-content-end gap-2 flex-wrap"><button class="btn btn-outline-secondary" value="cancel" autofocus>Giữ kết nối</button><button class="btn btn-rose" value="confirm">Hủy kết nối</button></div></form></dialog>
+</main>
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js"></script><script src="/js/matches.js"></script>
+</body></html>

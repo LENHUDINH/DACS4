@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Tạo tài khoản')}"></head>
+<body><main class="auth-shell">
+    <section class="auth-story"><a class="navbar-brand fw-bold" href="/login"><span class="brand-heart" aria-hidden="true">♥</span> Hẹn Gặp</a>
+        <div><p class="eyebrow">Gặp gỡ. Trò chuyện. Kết nối.</p><h1>Mỗi kết nối đẹp<br>bắt đầu từ một<br><em>lời chào.</em></h1></div>
+        <div th:replace="~{fragments/scenery :: scene}"></div>
+        <p class="small text-secondary mb-0">Một không gian dành cho những cuộc gặp chân thành.<br>Dành cho người dùng từ 18 tuổi.</p>
+    </section>
+    <section class="auth-form-panel"><div class="auth-form-inner"><p class="eyebrow mb-3">Chào mừng bạn đến với Hẹn Gặp</p><h2 class="mb-3">Bắt đầu câu chuyện của bạn.</h2><p class="text-secondary mb-4">Tạo tài khoản và cho một kết nối mới cơ hội bắt đầu.</p>
+        <div class="alert alert-danger d-none" data-auth-error role="alert"></div>
+        <form data-register-form method="post" action="/api/auth/register">
+            <div class="mb-3"><label class="form-label" for="email">Địa chỉ email</label><input class="form-control" id="email" name="email" type="email" maxlength="254" required autocomplete="email" placeholder="ban@example.com"></div>
+            <div class="mb-4"><label class="form-label" for="password">Mật khẩu</label><div class="password-field"><input class="form-control" id="password" name="password" type="password" minlength="8" maxlength="72" required autocomplete="new-password" aria-describedby="passwordHint"><button type="button" class="password-toggle" data-password-toggle aria-controls="password" aria-pressed="false">Hiện</button></div><div class="form-text small" id="passwordHint">Từ 8 ký tự. Dùng một mật khẩu riêng cho tài khoản này.</div></div>
+            <div class="mb-4"><label class="form-label" for="passwordConfirmation">Nhập lại mật khẩu</label><input class="form-control" id="passwordConfirmation" name="passwordConfirmation" type="password" minlength="8" maxlength="72" required autocomplete="new-password"></div><button class="btn btn-rose w-100 py-3" type="submit">Tạo tài khoản <span aria-hidden="true">→</span></button>
+        </form><p class="mt-4 mb-0 text-center small">Đã có tài khoản? <a href="/login">Đăng nhập</a></p>
+    </div></section>
+</main><script src="/js/auth.js"></script></body></html>

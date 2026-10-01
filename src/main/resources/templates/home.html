@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Trang chủ')}"></head>
+<body><nav th:replace="~{fragments/layout :: navigation}"></nav>
+<main class="container app-main">
+    <div class="d-flex justify-content-between align-items-center mb-4 gap-3"><span class="eyebrow" data-home-greeting>Chào bạn, một ngày mới để kết nối</span><span class="realtime-indicator" data-realtime-status role="status">Đang kết nối</span></div>
+    <section class="hero-panel home-hero app-card p-4 p-lg-5 mb-4">
+        <div class="welcome-note" data-welcome-note hidden role="status"><span aria-hidden="true">✦</span><span data-welcome-name>Rất vui được gặp bạn. Một kết nối mới đang chờ.</span></div>
+        <div class="row align-items-center g-4"><div class="col-lg-7 hero-editorial">
+            <p class="eyebrow mb-3">Những kết nối bắt đầu từ sự chân thành</p>
+            <h1 class="hero-title mb-4">Một lời chào.<br>Một <em>khởi đầu mới.</em></h1>
+            <p class="hero-copy text-secondary mb-4">Có thể người cùng bạn kể những câu chuyện nhỏ mỗi ngày đang ở ngay đây. Cứ là chính mình, phần còn lại hãy bắt đầu bằng một lời chào.</p>
+            <div class="hero-actions"><a class="btn btn-rose btn-lg" href="/discovery">Khám phá mọi người <span aria-hidden="true">↗</span></a><a class="btn btn-outline-secondary btn-lg" href="/random-match">Thử một cuộc gặp bất ngờ</a></div>
+        </div><div class="col-lg-5 hero-scenery"><div th:replace="~{fragments/scenery :: scene}"></div></div></div>
+    </section>
+    <div class="alert alert-danger d-none" data-page-error role="alert"></div>
+    <section class="card app-card mb-5"><div class="card-body p-4"><div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div><p class="eyebrow mb-2">Bắt đầu từ bạn</p><h2 class="h5" data-home-profile-title>Hồ sơ của bạn</h2><p class="text-secondary mb-0" data-home-profile>Đang tải thông tin…</p></div>
+        <a class="btn btn-outline-danger" href="/profile/edit" data-home-profile-link>Hoàn thiện hồ sơ →</a>
+    </div><ul class="profile-checklist" data-profile-checklist></ul><div class="progress mt-3" role="progressbar" aria-label="Mức độ hoàn thiện hồ sơ" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-profile-progress><div class="progress-bar" style="width:0%"></div></div></div></section>
+    <div class="d-flex flex-wrap justify-content-between gap-2 align-items-end mb-3"><div><p class="eyebrow mb-2">Theo nhịp của riêng bạn</p><h2 class="editorial-title h2 mb-0">Bạn muốn bắt đầu thế nào?</h2></div><a class="small text-decoration-none" href="/matches" data-home-matches>Xem các kết nối →</a></div>
+    <div class="row g-3 journey-steps">
+        <div class="col-md-4"><a class="app-card step-card h-100" href="/discovery"><span class="step-number">01 /</span><span class="step-love" aria-hidden="true">♡</span><h3 class="h5">Tìm người hợp với bạn</h3><p class="text-secondary small">Lướt hồ sơ, tìm điểm chung và gửi một lượt thích.</p><span class="small text-rose fw-semibold">Đi đến khám phá ↗</span></a></div>
+        <div class="col-md-4"><a class="app-card step-card h-100" href="/random-match"><span class="step-number">02 /</span><span class="step-love" aria-hidden="true">✧</span><h3 class="h5">Để tình cờ dẫn lối</h3><p class="text-secondary small">Cùng tìm kiếm và gặp một người phù hợp đang chờ.</p><span class="small text-rose fw-semibold">Ghép đôi ngẫu nhiên ↗</span></a></div>
+        <div class="col-md-4"><a class="app-card step-card h-100" href="/matches"><span class="step-number">03 /</span><span class="step-love" aria-hidden="true">♥</span><h3 class="h5">Giữ cuộc trò chuyện tiếp nối</h3><p class="text-secondary small">Nhắn tin, gửi một lời chào bằng giọng nói hoặc gọi video.</p><span class="small text-rose fw-semibold">Mở các kết nối ↗</span></a></div>
+    </div>
+    <p class="text-center small text-secondary mt-5 mb-0">Gặp gỡ thoải mái, chia sẻ theo cách bạn muốn. Dành cho người từ 18 tuổi.</p>
+</main>
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js"></script><script src="/js/home.js"></script>
+</body></html>

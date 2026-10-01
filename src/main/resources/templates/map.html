@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Khoảng cách')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navigation}"></nav>
+<main class="container app-main" th:attr="data-match-id=${matchId}">
+    <div class="mb-3"><a class="text-decoration-none" href="/matches">← Kết nối</a></div>
+    <h1 class="h2 mb-1">Khoảng cách hai người</h1>
+    <p class="text-secondary mb-4" data-map-intro>Vị trí được làm mờ theo lưới khoảng 1 km. Bạn chỉ thấy vùng ước lượng, không thấy địa chỉ.</p>
+    <div class="alert alert-danger d-none" data-page-error role="alert"></div>
+    <section class="card app-card overflow-hidden">
+        <div class="map-canvas" data-map role="img" aria-label="Bản đồ khoảng cách ước lượng"></div>
+        <div class="card-body">
+            <p class="mb-2" data-map-summary>Đang tải khoảng cách…</p>
+            <p class="small text-warning-emphasis d-none mb-2" data-map-tiles-note>Không tải được ảnh bản đồ (không có Internet). Vùng ước lượng, thước tỉ lệ và khoảng cách vẫn hiển thị bình thường.</p>
+            <div class="d-flex flex-wrap gap-3 small text-secondary">
+                <span class="d-inline-flex align-items-center gap-2"><span class="map-dot map-dot-me"></span> Vùng của bạn</span>
+                <span class="d-inline-flex align-items-center gap-2"><span class="map-dot map-dot-other"></span> Vùng của đối phương</span>
+            </div>
+        </div>
+    </section>
+</main>
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<script src="/vendor/stompjs/stomp.umd.min.js"></script>
+<script src="/js/app.js"></script>
+<script src="/js/map.js"></script>
+</body>
+</html>

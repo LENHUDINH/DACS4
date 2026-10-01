@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Khôi phục tài khoản')}"></head>
+<body><main class="auth-shell">
+    <section class="auth-story"><a class="navbar-brand fw-bold" href="/login"><span class="brand-heart" aria-hidden="true">♥</span> Hẹn Gặp</a>
+        <div><p class="eyebrow">An toàn tài khoản</p><h1>Bảo vệ<br>tài khoản<br><em>của bạn.</em></h1></div>
+        <div class="connection-art" aria-hidden="true"><span class="connection-heart">♥</span><span class="art-note art-note-top">Liên kết chỉ dùng một lần.</span><span class="art-note art-note-bottom">Hết hạn sau thời gian ngắn.</span></div>
+        <p class="small text-secondary mb-0">Không ai khác đọc được email của bạn.<br>Dành cho người dùng từ 18 tuổi.</p>
+    </section>
+    <section class="auth-form-panel"><div class="auth-form-inner">
+        <p class="eyebrow mb-3" th:text="${mode == 'forgot'} ? 'Quên mật khẩu' : (${mode == 'reset'} ? 'Đặt lại mật khẩu' : 'Xác thực email')">Khôi phục</p>
+        <h2 class="mb-3" th:text="${mode == 'forgot'} ? 'Nhập email để nhận liên kết.' : (${mode == 'reset'} ? 'Chọn mật khẩu mới.' : 'Xác thực địa chỉ email.')">Khôi phục</h2>
+        <p class="text-secondary mb-4" th:text="${mode == 'forgot'} ? 'Nếu email tồn tại, hệ thống sẽ gửi liên kết đặt lại mật khẩu.' : (${mode == 'reset'} ? 'Mật khẩu mới cần ít nhất 8 ký tự.' : 'Đang kiểm tra liên kết xác thực của bạn.')">…</p>
+
+        <div class="alert alert-danger d-none" data-recovery-error role="alert"></div>
+        <div class="alert alert-success d-none" data-recovery-success role="status"></div>
+
+        <form th:if="${mode == 'forgot'}" data-forgot-form>
+            <div class="mb-4"><label class="form-label" for="email">Địa chỉ email</label><input class="form-control" id="email" type="email" maxlength="254" required autocomplete="email" placeholder="ban@example.com"></div>
+            <button class="btn btn-rose w-100 py-3" type="submit">Gửi liên kết đặt lại</button>
+        </form>
+
+        <form th:if="${mode == 'reset'}" data-reset-form th:attr="data-token=${token}">
+            <input type="hidden" id="token" th:value="${token}">
+            <div class="mb-3"><label class="form-label" for="newPassword">Mật khẩu mới</label><input class="form-control" id="newPassword" type="password" minlength="8" required autocomplete="new-password"></div>
+            <div class="mb-4"><label class="form-label" for="confirmPassword">Nhập lại mật khẩu mới</label><input class="form-control" id="confirmPassword" type="password" minlength="8" required autocomplete="new-password"></div>
+            <button class="btn btn-rose w-100 py-3" type="submit">Đặt lại mật khẩu</button>
+        </form>
+
+        <div th:if="${mode == 'verify'}" data-verify-panel th:attr="data-token=${token}">
+            <button class="btn btn-rose w-100 py-3" type="button" data-verify-submit>Xác thực email của tôi</button>
+        </div>
+
+        <p class="mt-4 mb-0 text-center small"><a href="/login">← Về trang đăng nhập</a></p>
+    </div></section>
+</main>
+<script src="/js/recovery.js"></script></body></html>

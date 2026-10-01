@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Ghép ngẫu nhiên')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navigation}"></nav>
+<main class="container app-main" style="max-width: 760px">
+    <section class="card app-card text-center matching-stage"><div class="card-body p-4 p-md-5">
+        <p class="eyebrow">Một cuộc gặp không hẹn trước</p><div class="match-orbit" aria-hidden="true" data-match-orbit><i class="match-dot match-dot-one"></i><i class="match-dot match-dot-two"></i><span>♡</span></div><h1 class="h2">Ghép đôi ngẫu nhiên</h1>
+        <p class="text-secondary">Hệ thống tìm người đang chờ có độ tuổi, giới tính và khoảng cách phù hợp với cả hai hồ sơ.</p>
+        <div class="alert alert-danger d-none text-start" data-page-error role="alert"></div>
+        <div class="my-4" data-match-state role="status" aria-live="polite"><span class="badge text-bg-secondary">Sẵn sàng</span><p class="mt-2 text-secondary">Hoàn thiện hồ sơ và thêm ảnh trước khi bắt đầu.</p></div>
+        <button class="btn btn-rose btn-lg" data-match-start>Bắt đầu tìm kiếm</button>
+        <button class="btn btn-outline-secondary btn-lg ms-2 d-none" data-match-cancel>Hủy tìm kiếm</button>
+        <div data-match-result class="mt-4"></div>
+    </div></section>
+</main>
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js"></script><script src="/js/random-match.js"></script>
+</body>
+</html>

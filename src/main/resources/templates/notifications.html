@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Thông báo')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navigation}"></nav>
+<main class="container app-main" style="max-width: 850px">
+    <h1 class="h2 mb-1">Thông báo</h1><p class="text-secondary mb-4">Lượt thích, kết nối và tin nhắn mới.</p>
+    <div class="alert alert-danger d-none" data-page-error role="alert"></div><div class="vstack gap-2" data-notification-list aria-busy="true"><div class="skeleton rounded-3" style="height:5rem"></div><div class="skeleton rounded-3" style="height:5rem"></div><div class="skeleton rounded-3" style="height:5rem"></div></div>
+</main>
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js"></script><script src="/js/notifications.js"></script>
+</body>
+</html>

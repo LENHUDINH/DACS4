@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#922e46">
+    <title th:text="${title} + ' — Hẹn Gặp'">Hẹn Gặp</title>
+    <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+    <link rel="apple-touch-icon" href="/images/favicon.svg">
+    <!-- External (not inline) so the Content-Security-Policy can forbid inline scripts. -->
+    <script src="/js/theme-boot.js"></script>
+    <link rel="stylesheet" href="/css/fonts.css"><link rel="stylesheet" href="/vendor/bootstrap/bootstrap.min.css"><link rel="stylesheet" href="/css/app.css"><link rel="stylesheet" href="/css/motion.css">
+    <!-- Register pagereveal before the first render, including restored pages. -->
+    <script src="/js/motion.js"></script>
+    <link rel="stylesheet" href="/css/call.css">
+    <script src="/js/call-details.js" defer></script>
+    <script src="/js/call.js" defer></script>
+</head>
+<body>
+<div th:fragment="navigation">
+    <a class="skip-link" href="#main-content">Đi đến nội dung</a>
+    <nav class="navbar navbar-expand-lg app-navbar sticky-top" aria-label="Điều hướng chính">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/home"><span class="brand-heart" aria-hidden="true">♥</span> Hẹn Gặp<span class="visually-hidden"> — Trang chủ</span></a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Mở menu"><span class="navbar-toggler-icon"></span></button>
+            <div class="collapse navbar-collapse" id="mainNav"><div class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+                <a class="nav-link" href="/discovery">Khám phá</a><a class="nav-link" href="/random-match">Ghép ngẫu nhiên</a>
+                <a class="nav-link" href="/matches">Kết nối</a><a class="nav-link" href="/likes">Lượt thích</a><a class="nav-link" href="/notifications">Thông báo <span class="badge rounded-pill text-bg-danger" data-unread-count hidden>0</span></a>
+                <a class="nav-link" href="/profile">Hồ sơ</a><a class="nav-link" href="/settings">Cài đặt</a>
+                <button class="theme-toggle ms-lg-2" type="button" data-theme-toggle aria-label="Chuyển giao diện sáng/tối">☾</button>
+                <button class="btn btn-sm btn-outline-secondary" type="button" data-logout>Đăng xuất</button>
+            </div></div>
+        </div>
+    </nav>
+    <nav class="mobile-nav" aria-label="Điều hướng nhanh">
+        <a href="/discovery"><span aria-hidden="true">⌕</span>Khám phá</a><a href="/random-match"><span aria-hidden="true">♡</span>Ghép đôi</a>
+        <a href="/matches"><span aria-hidden="true">☏</span>Kết nối</a><a href="/profile"><span aria-hidden="true">◉</span>Hồ sơ</a>
+    </nav>
+</div>
+</body></html>

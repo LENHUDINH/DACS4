@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Cài đặt')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navigation}"></nav>
+<main class="container app-main" style="max-width: 900px">
+    <h1 class="h2 mb-1">Cài đặt</h1>
+    <p class="text-secondary mb-4">Quản lý tài khoản, cách tìm kiếm, quyền riêng tư, thông báo và giao diện.</p>
+    <div class="alert alert-danger d-none" data-page-error role="alert"></div>
+    <div class="alert alert-success d-none" data-page-success role="status"></div>
+
+    <ul class="nav nav-pills settings-tabs flex-wrap gap-2 mb-4" role="tablist">
+        <li class="nav-item" role="presentation"><button class="nav-link active" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#tab-account" aria-selected="true">Tài khoản</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#tab-search" aria-selected="false">Tìm kiếm</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#tab-privacy" aria-selected="false">Quyền riêng tư</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#tab-notifications" aria-selected="false">Thông báo</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#tab-safety" aria-selected="false">An toàn</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#tab-appearance" aria-selected="false">Giao diện</button></li>
+    </ul>
+
+    <div class="tab-content">
+        <section class="tab-pane fade show active" id="tab-account" role="tabpanel" aria-label="Tài khoản">
+            <div class="card app-card mb-4"><div class="card-body">
+                <h2 class="h5 mb-3">Thông tin đăng nhập</h2>
+                <p class="mb-1"><strong>Email:</strong> <span data-account-email>Đang tải…</span></p>
+                <p class="small text-secondary mb-0">Email dùng để đăng nhập và không hiển thị cho người khác.</p>
+            </div></div>
+            <form class="card app-card" data-password-form><div class="card-body">
+                <h2 class="h5 mb-3">Đổi mật khẩu</h2>
+                <div class="row g-3">
+                    <div class="col-md-4"><label class="form-label" for="currentPassword">Mật khẩu hiện tại</label><input class="form-control" id="currentPassword" type="password" autocomplete="current-password" required></div>
+                    <div class="col-md-4"><label class="form-label" for="newPassword">Mật khẩu mới</label><input class="form-control" id="newPassword" type="password" minlength="8" autocomplete="new-password" required></div>
+                    <div class="col-md-4"><label class="form-label" for="confirmNewPassword">Nhập lại mật khẩu mới</label><input class="form-control" id="confirmNewPassword" type="password" minlength="8" autocomplete="new-password" required></div>
+                </div>
+                <button class="btn btn-rose mt-4" type="submit">Cập nhật mật khẩu</button>
+                <p class="small text-secondary mt-2 mb-0">Từ 8 ký tự. Nên dùng mật khẩu riêng cho tài khoản này.</p>
+            </div></form>
+
+            <div class="card app-card mt-4"><div class="card-body">
+                <h2 class="h5 mb-3">Xác thực email</h2>
+                <p class="mb-2">Trạng thái: <strong data-email-status>Đang tải…</strong></p>
+                <button class="btn btn-sm btn-outline-secondary" type="button" data-resend-verification>Gửi lại liên kết xác thực</button>
+                <p class="small text-secondary mt-2 mb-0" data-verification-hint>Xác thực email giúp khôi phục mật khẩu khi cần.</p>
+            </div></div>
+
+            <div class="card app-card mt-4"><div class="card-body">
+                <h2 class="h5 mb-3">Xác thực 2 lớp (TOTP)</h2>
+                <p class="mb-2">Trạng thái: <strong data-totp-status>Đang tải…</strong></p>
+                <p class="small text-secondary">Dùng ứng dụng Google Authenticator, Authy hoặc 1Password. Khi bật, mỗi lần đăng nhập sẽ cần thêm mã 6 số.</p>
+                <button class="btn btn-sm btn-outline-secondary" type="button" data-totp-start>Thiết lập 2 lớp</button>
+                <div class="d-none mt-3" data-totp-setup>
+                    <p class="small text-secondary mb-1">Nhập khoá này vào ứng dụng xác thực:</p>
+                    <code class="d-block mb-2" data-totp-secret></code>
+                    <div class="d-flex flex-wrap gap-2 align-items-end">
+                        <div><label class="form-label" for="totpCode">Mã 6 số</label><input class="form-control" id="totpCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
+                        <button class="btn btn-rose" type="button" data-totp-enable>Bật 2 lớp</button>
+                    </div>
+                </div>
+                <div class="d-none mt-3" data-backup-codes-wrap>
+                    <p class="small text-secondary mb-2">Mã dự phòng chỉ hiển thị một lần. Lưu ở nơi an toàn; mỗi mã dùng được một lần.</p>
+                    <div class="d-none" data-backup-codes role="status"></div>
+                    <div class="d-flex flex-wrap gap-2 align-items-end mt-2">
+                        <div><label class="form-label" for="totpBackupCode">Mã xác thực để tạo mã mới</label><input class="form-control" id="totpBackupCode" maxlength="20" autocomplete="one-time-code"></div>
+                        <button class="btn btn-sm btn-outline-secondary" type="button" data-backup-regenerate>Tạo mã dự phòng mới</button>
+                    </div>
+                </div>
+                <div class="d-none mt-3" data-totp-disable-wrap>
+                    <div class="d-flex flex-wrap gap-2 align-items-end">
+                        <div><label class="form-label" for="totpDisableCode">Mã 6 số để tắt</label><input class="form-control" id="totpDisableCode" inputmode="numeric" maxlength="6"></div>
+                        <button class="btn btn-outline-danger" type="button" data-totp-disable>Tắt 2 lớp</button>
+                    </div>
+                </div>
+            </div></div>
+        </section>
+
+        <section class="tab-pane fade" id="tab-search" role="tabpanel" aria-label="Tìm kiếm">
+            <form class="card app-card" data-search-form><div class="card-body">
+                <h2 class="h5 mb-3">Tiêu chí tìm kiếm</h2>
+                <div class="row g-3">
+                    <div class="col-md-3"><label class="form-label" for="minAge">Tuổi tối thiểu</label><input class="form-control" type="number" min="18" max="120" id="minAge" required></div>
+                    <div class="col-md-3"><label class="form-label" for="maxAge">Tuổi tối đa</label><input class="form-control" type="number" min="18" max="120" id="maxAge" required></div>
+                    <div class="col-md-3"><label class="form-label" for="maxDistanceKm">Khoảng cách tối đa</label><select class="form-select" id="maxDistanceKm"><option value="">Không giới hạn</option><option>5</option><option>10</option><option>20</option><option>50</option><option>100</option></select></div>
+                    <div class="col-md-3"><label class="form-label" for="genderFilter">Giới tính muốn gặp</label><select class="form-select" id="genderFilter"><option value="ANY">Tất cả</option><option value="MALE">Nam</option><option value="FEMALE">Nữ</option><option value="OTHER">Khác</option></select></div>
+                    <div class="col-12"><label class="form-label" for="cityFilter">Chỉ tìm ở thành phố</label><input class="form-control" id="cityFilter" maxlength="120" placeholder="Không giới hạn"></div>
+                    <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="onlyWithPhoto"><label class="form-check-label" for="onlyWithPhoto">Chỉ gợi ý người đã có ảnh hồ sơ</label></div></div>
+                </div>
+                <button class="btn btn-rose mt-4" type="submit">Lưu tùy chọn tìm kiếm</button>
+            </div></form>
+        </section>
+
+        <section class="tab-pane fade" id="tab-privacy" role="tabpanel" aria-label="Quyền riêng tư">
+            <form class="card app-card" data-privacy-form><div class="card-body">
+                <h2 class="h5 mb-3">Quyền riêng tư</h2>
+                <div class="vstack gap-3">
+                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="profilePaused"><label class="form-check-label" for="profilePaused">Tạm ẩn hồ sơ khỏi Khám phá<small class="d-block text-secondary">Bạn vẫn đăng nhập và trò chuyện bình thường, nhưng không xuất hiện với người mới.</small></label></div>
+                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="hideOnlineStatus"><label class="form-check-label" for="hideOnlineStatus">Ẩn trạng thái trực tuyến<small class="d-block text-secondary">Người khác không thấy bạn đang online hay ngoại tuyến.</small></label></div>
+                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="hideDistance"><label class="form-check-label" for="hideDistance">Ẩn khoảng cách chính xác<small class="d-block text-secondary">Chỉ hiển thị khoảng cách ước lượng, không lộ vị trí gần đúng.</small></label></div>
+                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="allowStrangerMessages"><label class="form-check-label" for="allowStrangerMessages">Cho phép tin nhắn từ người lạ<small class="d-block text-secondary">Tắt để chỉ nhận tin từ người đã ghép đôi.</small></label></div>
+                </div>
+                <button class="btn btn-rose mt-4" type="submit">Lưu quyền riêng tư</button>
+                <p class="small text-secondary mt-2 mb-0">Vị trí chính xác của bạn chưa bao giờ hiển thị cho người khác; trang Khám phá chỉ dùng khoảng cách ước tính.</p>
+            </div></form>
+        </section>
+
+        <section class="tab-pane fade" id="tab-notifications" role="tabpanel" aria-label="Thông báo">
+            <form class="card app-card" data-notify-form><div class="card-body">
+                <h2 class="h5 mb-3">Loại thông báo nhận được</h2>
+                <div class="vstack gap-3">
+                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="notifyLikes"><label class="form-check-label" for="notifyLikes">Khi có người thích hồ sơ của bạn</label></div>
+                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="notifyMatches"><label class="form-check-label" for="notifyMatches">Khi có kết nối mới (ghép đôi)</label></div>
+                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="notifyMessages"><label class="form-check-label" for="notifyMessages">Khi có tin nhắn mới</label></div>
+                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="notifyCalls"><label class="form-check-label" for="notifyCalls">Khi có cuộc gọi đến</label></div>
+                </div>
+                <button class="btn btn-rose mt-4" type="submit">Lưu thông báo</button>
+            </div></form>
+        </section>
+
+        <section class="tab-pane fade" id="tab-safety" role="tabpanel" aria-label="An toàn">
+            <form class="card app-card mb-4" data-keywords-form><div class="card-body">
+                <h2 class="h5 mb-3">Chặn từ khóa cá nhân</h2>
+                <label class="form-label" for="blockedKeywords">Từ hoặc cụm từ không muốn nhận</label>
+                <textarea class="form-control" id="blockedKeywords" maxlength="1000" rows="3" aria-describedby="keywords-help"></textarea>
+                <p class="small text-secondary mt-2" id="keywords-help">Mỗi dòng một mục (tối đa 20 mục, 50 ký tự/mục). Tin nhắn văn bản mới chứa các từ này sẽ không được gửi đến bạn. Không phân biệt hoa/thường hoặc dấu tiếng Việt. Tin cũ không thay đổi.</p>
+                <button class="btn btn-rose" type="submit" data-keywords-save disabled>Lưu từ khóa</button>
+            </div></form>
+            <div class="card app-card mb-4"><div class="card-body">
+                <h2 class="h5 mb-3">Phiên đăng nhập</h2>
+                <div class="vstack gap-2" data-session-list></div>
+                <button class="btn btn-sm btn-outline-danger mt-3" type="button" data-revoke-others>Đăng xuất khỏi mọi thiết bị khác</button>
+                <p class="small text-secondary mt-2 mb-0">Tài khoản cho phép tối đa 5 phiên cùng lúc. Kết thúc phiên không mong muốn nếu bạn quên đăng xuất.</p>
+            </div></div>
+            <div class="card app-card mb-4"><div class="card-body">
+                <h2 class="h5 mb-3">Hoạt động bảo mật gần đây</h2>
+                <div class="vstack gap-1" data-audit-list></div>
+            </div></div>
+            <div class="card app-card"><div class="card-body">
+                <h2 class="h5 mb-3">Danh sách đã chặn</h2>
+                <div class="vstack gap-2" data-block-list></div>
+                <p class="small text-secondary mt-3 mb-0">Người bị chặn không thể xem hồ sơ, nhắn tin hay ghép đôi với bạn. Bỏ chặn không tự khôi phục kết nối cũ.</p>
+            </div></div>
+            <div class="card app-card"><div class="card-body">
+                <h2 class="h5 mb-3">Lịch sử báo cáo của bạn</h2>
+                <div class="vstack gap-2" data-report-history aria-busy="true"><div class="skeleton rounded-3" style="height:3.5rem"></div><div class="skeleton rounded-3" style="height:3.5rem"></div></div>
+            </div></div>
+        </section>
+
+        <section class="tab-pane fade" id="tab-appearance" role="tabpanel" aria-label="Giao diện">
+            <div class="card app-card"><div class="card-body">
+                <h2 class="h5 mb-3">Giao diện</h2>
+                <div class="mb-4"><span class="form-label d-block">Chế độ màu</span><div class="btn-group" role="group" aria-label="Chế độ màu">
+                    <button class="btn btn-outline-secondary" type="button" data-theme-choice="light">Sáng</button>
+                    <button class="btn btn-outline-secondary" type="button" data-theme-choice="dark">Tối</button>
+                    <button class="btn btn-outline-secondary" type="button" data-theme-choice="system">Theo hệ thống</button>
+                </div></div>
+                <div class="mb-4"><span class="form-label d-block">Cỡ chữ</span><div class="btn-group" role="group" aria-label="Cỡ chữ">
+                    <button class="btn btn-outline-secondary" type="button" data-font-choice="small">Nhỏ</button>
+                    <button class="btn btn-outline-secondary" type="button" data-font-choice="normal">Vừa</button>
+                    <button class="btn btn-outline-secondary" type="button" data-font-choice="large">Lớn</button>
+                </div></div>
+                <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="reduceMotion"><label class="form-check-label" for="reduceMotion">Giảm hiệu ứng chuyển động<small class="d-block text-secondary">Tắt animation và hiệu ứng trái tim để dễ chịu hơn.</small></label></div>
+                <p class="small text-secondary mt-3 mb-0">Tùy chọn giao diện được lưu trên thiết bị này và áp dụng ngay.</p>
+            </div></div>
+        </section>
+    </div>
+</main>
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js"></script><script src="/js/settings.js"></script>
+</body>
+</html>
