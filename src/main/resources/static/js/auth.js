@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!response.ok) {
                     throw new Error(await parseProblem(response));
                 }
-                window.location.assign('/login?registered=1');
+                window.location.assign('/login?registered=1&next=/onboarding');
             } catch (error) {
                 showAuthError(error.message);
             } finally {
@@ -116,7 +116,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     throw new Error(problem ? (problem.detail || 'Yêu cầu không thể thực hiện.') : 'Yêu cầu không thể thực hiện.');
                 }
                 try { sessionStorage.setItem('hg-login-welcome', String(Date.now())); } catch (_) { /* Login does not depend on storage. */ }
-                window.location.assign('/home');
+                // Only a known local destination is accepted; URLs supplied in a query
+                // must never turn the login form into an open redirect.
+                const next = new URLSearchParams(window.location.search).get('next');
+                window.location.assign(next === '/onboarding' ? '/onboarding' : '/home');
             } catch (error) {
                 showAuthError(error.message);
             } finally {

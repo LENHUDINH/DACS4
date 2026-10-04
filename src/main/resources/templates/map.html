@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Khoảng cách')}"></head>
+<head th:replace="~{fragments/layout :: appHead('Khoảng cách')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navigation}"></nav>
 <main class="container app-main" th:attr="data-match-id=${matchId}">
@@ -24,7 +24,7 @@
 <script src="/vendor/leaflet/leaflet.js"></script>
 <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
 <script src="/vendor/stompjs/stomp.umd.min.js"></script>
-<script src="/js/app.js"></script>
+<script src="/js/app.js?v=20261004-expressive"></script>
 <script src="/js/map.js"></script>
 </body>
 </html>

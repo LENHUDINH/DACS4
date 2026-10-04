@@ -12,11 +12,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import org.hibernate.annotations.BatchSize;
 
 import java.time.Instant;
 
 @Entity
 @Table(name = "users")
+@BatchSize(size = 50)
 public class User extends AuditedEntity {
 
     @Id

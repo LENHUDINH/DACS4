@@ -5,6 +5,20 @@ Mỗi việc ghi rõ **giá trị**, **công sức** và **phụ thuộc** để
 
 ---
 
+## Cập nhật — 04/10/2026
+
+Đã bổ sung landing/demo công khai, chuyển cảnh, onboarding 4 bước lưu tiến độ,
+câu hỏi cá tính (1.1), gợi ý mở lời theo sở thích chung (1.2) và tìm toàn bộ lịch
+sử chat phía server (mở rộng 3.4). Các mục tương ứng trong danh mục cũ bên dưới
+không còn là việc cần tạo mới. CI Maven, script E2E và hướng dẫn sao lưu cũng đã
+có nền tảng; cần mở rộng/kiểm tra khi triển khai, không tạo lại.
+
+Xem [tính năng và kết quả kiểm thử](FEATURES-20261004.md), cùng
+[prompt cho đợt kế tiếp](PROMPT-NEXT-ITERATION.md). Danh mục ngày 29–30/09 được
+giữ để tham khảo lịch sử; không dùng tỷ lệ “hợp nhau” thiếu căn cứ ở mục 2.9.
+
+---
+
 ## Tiến độ triển khai — 30/09/2026
 
 Đợt tiếp theo đã bổ sung **5.1 chặn từ khóa cá nhân**, **3.1 trả lời bằng văn bản**

@@ -2,14 +2,12 @@ package com.datingapp.service;
 
 import com.datingapp.dto.discovery.DiscoveryCardResponse;
 import com.datingapp.dto.discovery.DiscoveryResponse;
-import com.datingapp.dto.profile.PublicProfileResponse;
 import com.datingapp.entity.Match;
 import com.datingapp.entity.Profile;
 import com.datingapp.entity.UserPreference;
 import com.datingapp.entity.enums.AccountStatus;
 import com.datingapp.entity.enums.Gender;
 import com.datingapp.entity.enums.LookingFor;
-import com.datingapp.entity.enums.MatchStatus;
 import com.datingapp.exception.BadRequestException;
 import com.datingapp.exception.NotFoundException;
 import com.datingapp.repository.BlockRepository;
@@ -20,7 +18,7 @@ import com.datingapp.repository.UserPreferenceRepository;
 import com.datingapp.security.DatingUserPrincipal;
 import com.datingapp.util.AgeCalculator;
 import com.datingapp.util.DistanceCalculator;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,7 +29,7 @@ import java.time.Instant;
 import java.time.Duration;
 import com.datingapp.repository.InterestRepository;
 import com.datingapp.websocket.PresenceService;
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -43,6 +41,7 @@ public class DiscoveryService {
 
     private static final int DEFAULT_SIZE = 20;
     private static final int MAX_SIZE = 50;
+    private static final int CANDIDATE_BATCH_SIZE = 100;
 
     private final ProfileRepository profileRepository;
     private final UserPreferenceRepository preferenceRepository;
@@ -109,48 +108,59 @@ public class DiscoveryService {
         LocalDate birthdayFrom = today.minusYears(maxAge + 1L).plusDays(1);
         LocalDate birthdayTo = today.minusYears(minAge);
         Gender candidateGender = requestedGender != null ? requestedGender : genderFromLookingFor(viewer.getLookingFor());
-        List<Profile> candidates = profileRepository.findDiscoveryCandidates(
-                userId, AccountStatus.ACTIVE, candidateGender, birthdayFrom, birthdayTo, city,
-                Pageable.unpaged());
-
         Set<Long> blockedIds = blockRepository.findAllByBlocker_IdOrBlocked_Id(userId, userId).stream()
                 .map(block -> block.getBlocker().getId().equals(userId)
                         ? block.getBlocked().getId() : block.getBlocker().getId())
                 .collect(Collectors.toSet());
-        Set<Long> candidateIds = candidates.stream().map(Profile::getUserId).collect(Collectors.toSet());
-        Map<Long, UserPreference> candidatePreferences = preferenceRepository.findAllByUserIdIn(candidateIds).stream()
-                .collect(Collectors.toMap(UserPreference::getUserId, candidatePreference -> candidatePreference));
-        Set<Long> likedIds = likeRepository.findAllByLiker_IdAndLiked_IdIn(userId, candidateIds).stream()
-                .map(like -> like.getLiked().getId()).collect(Collectors.toSet());
-        Map<Long, Long> activeMatchIds = new HashMap<>();
         Set<Long> matchedIds = new HashSet<>();
         for (Match match : matchRepository.findAllForUser(userId)) {
             Long otherId = match.getUserLow().getId().equals(userId)
                     ? match.getUserHigh().getId() : match.getUserLow().getId();
             matchedIds.add(otherId);
-            if (match.getStatus() == MatchStatus.ACTIVE) {
-                activeMatchIds.put(otherId, match.getId());
-            }
         }
 
         int viewerAge = AgeCalculator.ageAt(viewer.getBirthday(), today);
-        List<DiscoveryCardResponse> items = candidates.stream()
-                .filter(candidate -> !blockedIds.contains(candidate.getUserId()))
-                .filter(candidate -> !matchedIds.contains(candidate.getUserId()))
-                .filter(candidate -> interestIds.isEmpty() || candidate.getInterests().stream()
-                        .anyMatch(interest -> interestIds.contains(interest.getId())))
-                .filter(candidate -> recentlyActive(candidate, candidatePreferences.get(candidate.getUserId()), activeSince))
-                .filter(candidate -> compatible(viewer, candidate, viewerAge,
-                        candidatePreferences.get(candidate.getUserId())))
-                .map(candidate -> card(viewer, candidate, maxDistance,
-                        candidatePreferences.get(candidate.getUserId()), likedIds, activeMatchIds))
-                .filter(card -> card != null)
-                .toList();
         long requestedOffset = (long) page * size;
-        int start = (int) Math.min(requestedOffset, items.size());
-        int end = Math.min(start + size, items.size());
-        boolean hasNext = end < items.size();
-        return new DiscoveryResponse(items.subList(start, end), page, size, hasNext);
+        long eligibleCount = 0;
+        List<EligibleCandidate> selected = new ArrayList<>(size + 1);
+        // Keep filtering before pagination, but stop as soon as this page and its
+        // look-ahead item are known. Build responses only for returned cards.
+        for (int batch = 0; selected.size() <= size; batch++) {
+            List<Profile> candidates = profileRepository.findDiscoveryCandidates(
+                    userId, AccountStatus.ACTIVE, candidateGender, birthdayFrom, birthdayTo, city,
+                    PageRequest.of(batch, CANDIDATE_BATCH_SIZE));
+            if (candidates.isEmpty()) break;
+            Set<Long> candidateIds = candidates.stream().map(Profile::getUserId).collect(Collectors.toSet());
+            Map<Long, UserPreference> candidatePreferences = preferenceRepository.findAllByUserIdIn(candidateIds).stream()
+                    .collect(Collectors.toMap(UserPreference::getUserId, candidatePreference -> candidatePreference));
+            for (Profile candidate : candidates) {
+                UserPreference candidatePreference = candidatePreferences.get(candidate.getUserId());
+                if (blockedIds.contains(candidate.getUserId()) || matchedIds.contains(candidate.getUserId())
+                        || !compatible(viewer, candidate, viewerAge, candidatePreference)
+                        || !recentlyActive(candidate, candidatePreference, activeSince)
+                        || (!interestIds.isEmpty() && candidate.getInterests().stream()
+                        .noneMatch(interest -> interestIds.contains(interest.getId())))) {
+                    continue;
+                }
+                EligibleCandidate eligible = eligibleCandidate(viewer, candidate, maxDistance, candidatePreference);
+                if (eligible == null || eligibleCount++ < requestedOffset) continue;
+                selected.add(eligible);
+                if (selected.size() > size) break;
+            }
+            if (candidates.size() < CANDIDATE_BATCH_SIZE) break;
+        }
+        boolean hasNext = selected.size() > size;
+        List<EligibleCandidate> visible = selected.subList(0, Math.min(size, selected.size()));
+        Set<Long> visibleIds = visible.stream().map(candidate -> candidate.profile().getUserId()).collect(Collectors.toSet());
+        Set<Long> likedIds = visibleIds.isEmpty() ? Set.of()
+                : likeRepository.findAllByLiker_IdAndLiked_IdIn(userId, visibleIds).stream()
+                .map(like -> like.getLiked().getId()).collect(Collectors.toSet());
+        List<DiscoveryCardResponse> items = visible.stream()
+                .map(candidate -> new DiscoveryCardResponse(
+                        profileService.toPublicResponse(candidate.profile(), candidate.distanceKm()),
+                        likedIds.contains(candidate.profile().getUserId()), null))
+                .toList();
+        return new DiscoveryResponse(items, page, size, hasNext);
     }
 
     private Set<Long> validateInterests(List<Long> requested) {
@@ -173,9 +183,8 @@ public class DiscoveryService {
         return presenceService.isOnline(candidate.getUserId()) || (lastSeen != null && !lastSeen.isBefore(since));
     }
 
-    private DiscoveryCardResponse card(Profile viewer, Profile candidate, Integer maxDistance,
-                                       UserPreference candidatePreference,
-                                       Set<Long> likedIds, Map<Long, Long> activeMatchIds) {
+    private EligibleCandidate eligibleCandidate(Profile viewer, Profile candidate, Integer maxDistance,
+                                                 UserPreference candidatePreference) {
         BigDecimal distance = null;
         if (viewer.getLatitude() != null && viewer.getLongitude() != null
                 && candidate.getLatitude() != null && candidate.getLongitude() != null) {
@@ -193,10 +202,11 @@ public class DiscoveryService {
         } else if (maxDistance != null || candidatePreference.getMaxDistanceKm() != null) {
             return null;
         }
-        PublicProfileResponse profile = profileService.toPublicResponse(candidate, distance);
-        return new DiscoveryCardResponse(profile, likedIds.contains(candidate.getUserId()),
-                activeMatchIds.get(candidate.getUserId()));
+        return new EligibleCandidate(candidate,
+                Boolean.TRUE.equals(candidatePreference.getHideDistance()) ? null : distance);
     }
+
+    private record EligibleCandidate(Profile profile, BigDecimal distanceKm) { }
 
     private boolean compatible(Profile viewer, Profile candidate, int viewerAge,
                                UserPreference candidatePreference) {

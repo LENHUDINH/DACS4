@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Cài đặt')}"></head>
+<head th:replace="~{fragments/layout :: appHead('Cài đặt')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navigation}"></nav>
 <main class="container app-main" style="max-width: 900px">
@@ -146,23 +146,38 @@
 
         <section class="tab-pane fade" id="tab-appearance" role="tabpanel" aria-label="Giao diện">
             <div class="card app-card"><div class="card-body">
-                <h2 class="h5 mb-3">Giao diện</h2>
-                <div class="mb-4"><span class="form-label d-block">Chế độ màu</span><div class="btn-group" role="group" aria-label="Chế độ màu">
+                <span class="eyebrow">Theo cách của bạn</span>
+                <h2 class="h4 mt-2 mb-2">Một chút lãng mạn, vừa đủ.</h2>
+                <p class="text-secondary mb-4">Chọn màu sắc, cỡ chữ và nhịp chuyển động khiến bạn thấy thoải mái.</p>
+                <div class="mb-4"><span class="form-label d-block">Chế độ màu</span><div class="btn-group appearance-choices" role="group" aria-label="Chế độ màu">
                     <button class="btn btn-outline-secondary" type="button" data-theme-choice="light">Sáng</button>
                     <button class="btn btn-outline-secondary" type="button" data-theme-choice="dark">Tối</button>
                     <button class="btn btn-outline-secondary" type="button" data-theme-choice="system">Theo hệ thống</button>
                 </div></div>
-                <div class="mb-4"><span class="form-label d-block">Cỡ chữ</span><div class="btn-group" role="group" aria-label="Cỡ chữ">
+                <div class="mb-4"><span class="form-label d-block">Cỡ chữ</span><div class="btn-group appearance-choices" role="group" aria-label="Cỡ chữ">
                     <button class="btn btn-outline-secondary" type="button" data-font-choice="small">Nhỏ</button>
                     <button class="btn btn-outline-secondary" type="button" data-font-choice="normal">Vừa</button>
                     <button class="btn btn-outline-secondary" type="button" data-font-choice="large">Lớn</button>
                 </div></div>
-                <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="reduceMotion"><label class="form-check-label" for="reduceMotion">Giảm hiệu ứng chuyển động<small class="d-block text-secondary">Tắt animation và hiệu ứng trái tim để dễ chịu hơn.</small></label></div>
+                <div class="appearance-switch form-check form-switch mb-3"><input class="form-check-input" type="checkbox" role="switch" id="decorativeEffects"><label class="form-check-label" for="decorativeEffects">Hiệu ứng trái tim<small class="d-block text-secondary">Trái tim theo chuột trên máy tính, khi bấm vùng trống và tương tác với nút.</small></label></div>
+                <div class="mb-4 mt-3">
+                    <span class="form-label d-block" id="motion-style-label">Nhịp chuyển động</span>
+                    <div class="motion-choice-grid" role="group" aria-labelledby="motion-style-label" aria-describedby="motion-style-hint">
+                        <button class="motion-choice" type="button" data-motion-choice="gentle" aria-pressed="false"><span class="motion-choice-symbol" aria-hidden="true">♡</span><span><strong>Dịu dàng</strong><small>Nhẹ nhàng, ít trái tim hơn</small></span></button>
+                        <button class="motion-choice" type="button" data-motion-choice="expressive" aria-pressed="true"><span class="motion-choice-symbol" aria-hidden="true">✦</span><span><strong>Rực rỡ</strong><small>Nhiều trái tim, thêm lấp lánh</small></span></button>
+                    </div>
+                    <p class="motion-choice-hint small text-secondary mt-2 mb-0" id="motion-style-hint">Áp dụng ngay cho con trỏ, nút và hiệu ứng khi chạm. Khi giảm chuyển động, cả hai nhịp đều được tạm dừng.</p>
+                </div>
+                <div class="appearance-switch form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="reduceMotion"><label class="form-check-label" for="reduceMotion">Giảm hiệu ứng chuyển động<small class="d-block text-secondary">Tắt animation và hiệu ứng trái tim. App cũng tôn trọng tùy chọn giảm chuyển động của thiết bị.</small></label></div>
+                <div class="motion-preview mt-4" data-motion-preview>
+                    <div class="motion-preview-art" aria-hidden="true"><span class="motion-preview-ring"></span><span class="motion-preview-ring"></span><svg data-motion-preview-heart viewBox="0 0 24 24"><path d="M20.5 5.5a5 5 0 0 0-7 0L12 7l-1.5-1.5a5 5 0 0 0-7 7L12 21l8.5-8.5a5 5 0 0 0 0-7Z"/></svg></div>
+                    <div class="motion-preview-content"><span class="eyebrow">Trải nghiệm minh họa</span><h3 class="h5 mt-2">Chạm một nhịp, thêm một chút vui.</h3><p class="small text-secondary" data-motion-status role="status" aria-live="polite">Trái tim xuất hiện khi bạn tương tác. Bạn luôn có thể tắt hiệu ứng.</p><button class="btn btn-rose" type="button" data-motion-preview-trigger>Thử hiệu ứng <span aria-hidden="true">↗</span></button></div>
+                </div>
                 <p class="small text-secondary mt-3 mb-0">Tùy chọn giao diện được lưu trên thiết bị này và áp dụng ngay.</p>
             </div></div>
         </section>
     </div>
 </main>
-<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js"></script><script src="/js/settings.js"></script>
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js?v=20261004-expressive"></script><script src="/js/settings.js?v=20261004-appearance-ready"></script>
 </body>
 </html>

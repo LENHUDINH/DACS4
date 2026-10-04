@@ -1,8 +1,16 @@
 # Hẹn Gặp — Website ghép đôi và trò chuyện
 
+Đợt phát triển 04/10/2026: xem [landing, onboarding, câu hỏi cá tính, tìm chat và kết quả kiểm thử](docs/FEATURES-20261004.md).
+
+Prompt cho đợt tiếp theo: [gallery ảnh, thứ tự ảnh, lời mời hẹn, chất lượng gọi và CI/E2E](docs/PROMPT-NEXT-ITERATION.md).
+
+Link HTTPS của phiên đang chạy nằm trong `logs/current-link.txt`; các link trong báo cáo theo ngày là link lịch sử và có thể đã hết hiệu lực.
+
+Đợt rà soát UI/UX và độ ổn định 03/10/2026: xem [thay đổi, kiểm thử và giới hạn xác minh](docs/QUALITY-REVIEW.md).
+
 Đồ án Java Spring Boot minh họa mô hình **Client–Server** cho dữ liệu và nghiệp vụ, kết hợp **WebRTC Peer-to-Peer** cho cuộc gọi thoại/video. Giao diện được render bằng Thymeleaf, HTML, CSS, JavaScript và Bootstrap.
 
-**Trạng thái mới nhất, 27/09/2026:** theo lựa chọn của người dùng, đã tạo `dating_app_public` trên XAMPP, nạp 10 tài khoản demo cùng hồ sơ/ảnh/sở thích, và khởi động app bằng profile HTTPS `share`. Database `dating_app` cũ bị lỗi 1932 được giữ nguyên. Build đạt 17 unit test; 6 nhóm kiểm tra qua public HTTPS/WSS đã pass, gồm đăng nhập, ảnh, Like/Match, chat/seen và incoming call/reject. Link của phiên hiện tại: <https://molecules-version-powell-trace.trycloudflare.com> (thay đổi khi chạy lại tunnel).
+**Trạng thái ngày 27/09/2026:** theo lựa chọn của người dùng, đã tạo `dating_app_public` trên XAMPP, nạp 10 tài khoản demo cùng hồ sơ/ảnh/sở thích, và khởi động app bằng profile HTTPS `share`. Database `dating_app` cũ bị lỗi 1932 được giữ nguyên. Build đạt 17 unit test; 6 nhóm kiểm tra qua public HTTPS/WSS đã pass, gồm đăng nhập, ảnh, Like/Match, chat/seen và incoming call/reject. Link của phiên hiện tại: <https://molecules-version-powell-trace.trycloudflare.com> (thay đổi khi chạy lại tunnel).
 
 Các module chính từ đăng nhập đến gọi WebRTC đã được triển khai. Kiểm thử Chrome với hai phiên đăng nhập độc lập đã xác nhận Like/Match, random matching, chat realtime, ảnh, ghi âm, vị trí, voice/video và ICE trực tiếp `host → host`. Camera, microphone và GPS trong kiểm thử tự động là thiết bị/dữ liệu giả lập; cần thử thiết bị thật và mạng demo trước buổi bảo vệ. Lượt kiểm thử đầy đủ ngày 24/09 dùng database riêng `dating_app_test`; lượt kiểm tra link công khai ngày 27/09 dùng cặp tài khoản demo số 05 trong `dating_app_public`.
 
@@ -294,6 +302,14 @@ Upload files nằm ngoài `src/main/resources/static` và được bỏ qua bở
 ## Giao diện chuyển động lấy cảm hứng từ scenery
 
 Cảnh SVG nhiều lớp ở đăng nhập/đăng ký và trang chủ được render ngay bởi Thymeleaf. `fragments/scenery.html` dùng chung cho các trang; không cần tải ảnh, font hoặc thư viện chuyển động bên ngoài. `motion.css` định nghĩa cảnh hoàng hôn, dark mode, phản hồi hover/focus/press, quỹ đạo ghép đôi và chuyển cảnh trang. `motion.js` bổ sung parallax theo con trỏ/cuộn, reveal và lời chào một lần sau đăng nhập.
+
+Font nội dung và nút dùng Inter variable đóng gói tại `static/vendor/inter`, hỗ trợ dấu tiếng Việt và độ đậm 100–900. Tiêu đề dùng Lora, tên thương hiệu dùng Dancing Script, đóng gói tại `static/vendor/lora` và `static/vendor/dancing-script` với giấy phép OFL. Hai bộ chữ lãng mạn hỗ trợ tiếng Việt và độ đậm 400–700; Lora có cả nét nghiêng. Layout chung tải sớm font thương hiệu, tiêu đề và hai bộ Inter Latin/tiếng Việt; `font-display: swap` cùng font hệ thống dự phòng giữ nội dung đọc được khi font chưa tải. Các biến `--font-sans`, `--font-display`, `--font-romantic`, `--lh-display`, `--lh-heading`, `--lh-body` trong `app.css` điều khiển kiểu chữ cho cả giao diện sáng và tối. Khi triển khai, cần đóng gói đầy đủ thư mục font cùng CSS.
+
+Bố cục dùng các điểm gãy 992, 768 và 576 px. Thanh điều hướng dưới chia đều bốn cột trên tablet và điện thoại; vùng chat co theo chiều cao màn hình; thẻ, nút và form được phép xuống dòng khi không đủ chỗ. Kiểm tra giao diện ở các độ rộng nhỏ, vừa và lớn sau khi thay đổi `app.css`, `motion.css` hoặc layout chung.
+
+Các thao tác tạo tin nhắn, cuộc gọi và báo cáo dùng `App.requestId()` để hỗ trợ HTTP trên mạng nội bộ khi trình duyệt không cung cấp `crypto.randomUUID`. Gửi tin, cảm xúc và vị trí dùng REST để phản hồi lỗi trực tiếp; realtime cập nhật bên nhận và tự thử kết nối lại. Lỗi tải ghim không chặn gửi tin. Hiệu ứng hover giới hạn số hạt tim, không chạy trong vùng chat/cuộc gọi và tôn trọng tùy chọn giảm chuyển động. Ghi âm/cuộc gọi vẫn cần HTTPS hoặc localhost để trình duyệt cho phép microphone/camera.
+
+Kiểm tra tương tác không ghi database: cài `jsdom` vào thư mục công cụ riêng rồi chạy `JSDOM_MODULE=/tmp/dacs4-ui-tests/node_modules/jsdom node scripts/ui-interactions-test.cjs`. Script kiểm tra UUID trên HTTP, thử lại khởi tạo chat, gửi tin khi realtime/ghim lỗi, giữ bản nháp khi gửi thất bại, emoji và giảm chuyển động.
 
 Điều hướng dùng native cross-document View Transitions nếu trình duyệt hỗ trợ; link, biểu mẫu và lịch sử vẫn do trình duyệt xử lý. Không có thời gian chờ giả hoặc SPA router. Khi không hỗ trợ, trang tải bình thường. Reduced motion tắt parallax, reveal và chuyển cảnh; nội dung vẫn hiển thị nếu JavaScript không chạy. Cuộc gọi được loại khỏi chuyển cảnh khi trình duyệt cung cấp sự kiện điều hướng tương ứng.
 

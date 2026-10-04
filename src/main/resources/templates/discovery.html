@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Khám phá')}"></head>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: appHead('Khám phá')}"></head>
 <body><nav th:replace="~{fragments/layout :: navigation}"></nav>
 <main class="container app-main">
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4"><div><p class="eyebrow mb-2">Một lượt thích, một cơ hội mới</p><h1 class="display-5 mb-2">Có thể bạn sẽ hợp nhau.</h1><p class="text-secondary mb-0">Vuốt sang phải để thích, sang trái để bỏ qua.</p></div><button class="btn btn-outline-secondary d-lg-none" data-toggle-filters aria-controls="discoveryFilters" aria-expanded="false">Bộ lọc</button></div>
@@ -23,10 +23,10 @@
             <div class="d-flex justify-content-between mb-3 small text-secondary"><span data-discovery-count aria-live="polite">Đang tìm hồ sơ…</span><span class="d-none d-sm-inline">Vuốt hoặc dùng nút bên dưới</span></div>
             <div class="swipe-deck" data-swipe-deck aria-busy="true"><article class="card app-card overflow-hidden"><div class="skeleton" style="height:min(56vh,34rem)"></div><div class="card-body"><div class="skeleton mb-2" style="height:1.5rem;width:55%"></div><div class="skeleton" style="height:1rem;width:80%"></div></div></article></div>
             <div class="swipe-actions" data-swipe-actions hidden>
-                <button class="swipe-action pass" type="button" data-swipe-pass aria-label="Bỏ qua hồ sơ này" title="Bỏ qua (←)">✕</button>
-                <button class="swipe-action like" type="button" data-swipe-like aria-label="Thích hồ sơ này" title="Thích (→)">♥</button>
+                <div class="swipe-action-option"><button class="swipe-action pass" type="button" data-swipe-pass aria-label="Bỏ qua hồ sơ này" title="Bỏ qua (←)"><span aria-hidden="true">✕</span></button><span class="swipe-action-label" aria-hidden="true">Bỏ qua</span></div>
+                <div class="swipe-action-option"><button class="swipe-action like" type="button" data-swipe-like aria-label="Thích hồ sơ này" title="Thích (→)"><span aria-hidden="true">♥</span></button><span class="swipe-action-label" aria-hidden="true">Thích</span></div>
             </div>
             <div class="text-center mt-4 d-flex flex-wrap gap-2 justify-content-center"><button class="btn btn-sm btn-outline-secondary" type="button" data-swipe-undo disabled>Hoàn tác bỏ qua</button><button class="btn btn-sm btn-outline-secondary d-none" type="button" data-swipe-reload>Tải lại danh sách</button></div>
         </section>
     </div>
-</main><script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js"></script><script src="/js/discovery.js"></script></body></html>
+</main><script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js?v=20261004-expressive"></script><script src="/js/discovery.js"></script></body></html>

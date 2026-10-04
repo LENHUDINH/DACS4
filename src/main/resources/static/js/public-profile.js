@@ -1,5 +1,7 @@
 document.addEventListener('DOMContentLoaded', async () => {
     const userId = document.querySelector('[data-user-id]').dataset.userId;
+    const questions = document.querySelector('[data-public-questions]');
+    ProfileQuestions.load(questions, `/api/profiles/${userId}/questions`);
     try {
         const profile = await App.api(`/api/profiles/${userId}`);
         const images = profile.images || [];
@@ -41,7 +43,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (details === null) return;
             try {
                 await App.api(`/api/users/${userId}/reports`, {method: 'POST', headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({clientRequestId: crypto.randomUUID(), reason: 'OTHER', details})});
+                    body: JSON.stringify({clientRequestId: App.requestId(), reason: 'OTHER', details})});
                 const success = document.querySelector('[data-page-success]'); success.textContent = 'Đã gửi báo cáo.'; success.classList.remove('d-none');
             } catch (error) { App.renderProblem(document.querySelector('[data-page-error]'), error); }
         });

@@ -1,0 +1,29 @@
+.onboarding-shell { max-width: 920px; }
+.onboarding-intro { max-width: 38rem; }
+.onboarding-stepper { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; padding: 0; list-style: none; }
+.onboarding-stepper li { padding: .9rem .75rem; border-radius: 1rem; border: 1px solid var(--line); background: var(--surface); font-size: .875rem; }
+.onboarding-stepper li[aria-current="step"] { color: var(--ink); border-color: var(--rose); box-shadow: 0 0 0 1px var(--rose); }
+.onboarding-stepper .step-number { display: inline-grid; place-items: center; border-radius: 50%; width: 1.75rem; height: 1.75rem; margin-right: .4rem; background: rgba(214, 114, 143, .13); color: #b95c79; font-weight: 700; }
+.onboarding-stepper li[data-passed="true"] .step-number { background: #d87892; color: #fff; }
+.onboarding-panel { padding: clamp(1.25rem, 4vw, 2.5rem); }
+.onboarding-actions { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 1.25rem; margin-top: 2rem; }
+.onboarding-photo { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: .85rem; }
+.onboarding-upload { border: 1px dashed #ce8b9e; border-radius: 1rem; padding: 1.25rem; background: rgba(220, 136, 161, .05); }
+.onboarding-interest-label { position: relative; cursor: pointer; }
+.onboarding-interest-label input { accent-color: #c66985; }
+.onboarding-interest-label:has(input:checked) { border-color: #d87892 !important; background: rgba(220, 136, 161, .11); }
+.personality-answer, .personality-editor-row { padding: 1.25rem; border-radius: 1rem; border: 1px solid var(--line); background: rgba(220, 136, 161, .04); }
+.personality-answer p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.profile-personality-list { display: grid; gap: 1rem; }
+.onboarding-panel h2:focus-visible { outline: 2px solid var(--rose); outline-offset: .35rem; }
+.onboarding-shell button, [data-question-editor] button { min-height: 44px; }
+.onboarding-panel .form-check { display: flex; align-items: center; gap: .65rem; min-height: 44px; }
+.onboarding-panel .form-check-input { flex-shrink: 0; margin-top: 0; }
+.personality-editor-row [aria-invalid="true"] { border-color: var(--bs-danger); }
+@media (max-width: 575px) {
+    .onboarding-stepper { gap: .35rem; }
+    .onboarding-stepper li { padding: .7rem .35rem; text-align: center; font-size: .75rem; }
+    .onboarding-stepper .step-number { display: grid; margin: 0 auto .35rem; }
+    .onboarding-actions > .btn-rose { flex: 1 1 100%; order: -1; }
+    .onboarding-panel input, .onboarding-panel select, .onboarding-panel textarea { font-size: 16px; }
+}

@@ -23,5 +23,24 @@
       "LICENSE": "c46641c7a00292f58f73544f661200f940d31622be1137aef70c19da4182ffcc",
       "stomp.umd.min.js": "6a90a75f1f4397160a2307fab7d5de3d2f65ed6b8ffea3bdee98edf9cc1f6efb"
     }
+  },
+  "Lora": {
+    "license": "OFL-1.1",
+    "source": "https://github.com/google/fonts/tree/main/ofl/lora",
+    "directory": "lora",
+    "sha256": {
+      "lora-italic.woff2": "535fa538f15ca696837d39768a8adc7af03c843cfc40e649518d768f856d4cd2",
+      "OFL.txt": "1d9a970809ac804b582a6ce7f0ebc4e7fefcbfd7ff6299cad35ee656a21be716",
+      "lora-regular.woff2": "ce1d71c69868c55358ce132a332cefb398eba99ede314be57fd5db06f37d3e69"
+    }
+  },
+  "Dancing Script": {
+    "license": "OFL-1.1",
+    "source": "https://github.com/google/fonts/tree/main/ofl/dancingscript",
+    "directory": "dancing-script",
+    "sha256": {
+      "dancing-script.woff2": "6f399fd234a53442223f622ca5945a1304bd37636f36714a26f53b723416dff6",
+      "OFL.txt": "6f090277c00af96651ce6dbcc38ff1591047a3bffef486e80b6a32e8276a8201"
+    }
   }
 }

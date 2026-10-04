@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: appHead('Làm quen với Hẹn Gặp')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navigation}"></nav>
+<main class="container app-main onboarding-shell">
+    <div class="onboarding-intro mb-4"><p class="text-rose fw-semibold mb-2">MỘT CHÚT VỀ BẠN</p><h1 class="h2">Để lời chào thêm gần gũi.</h1><p class="text-secondary">Bốn bước nhỏ để bắt đầu. Mỗi bước được lưu khi bạn chọn “Lưu &amp; tiếp tục”; bạn có thể quay lại hoàn thiện bất cứ lúc nào.</p></div>
+    <ol class="onboarding-stepper mb-4" aria-label="Tiến trình tạo hồ sơ"><li data-step-indicator="1"><span class="step-number">1</span>Hồ sơ &amp; ảnh</li><li data-step-indicator="2"><span class="step-number">2</span>Giới thiệu</li><li data-step-indicator="3"><span class="step-number">3</span>Sở thích</li><li data-step-indicator="4"><span class="step-number">4</span>Tìm kiếm</li></ol>
+    <div class="alert alert-danger d-none" data-onboarding-error role="alert"></div>
+    <div class="alert alert-success d-none" data-onboarding-success role="status"></div>
+    <div class="card app-card onboarding-panel" data-onboarding-loading><p class="mb-2">Đang lấy tiến độ đã lưu…</p><button type="button" class="btn btn-outline-secondary d-none" data-onboarding-retry>Thử lại</button></div>
+    <form class="card app-card onboarding-panel" data-onboarding-form hidden>
+        <section data-onboarding-step="1"><h2 class="h4" tabindex="-1">Hồ sơ đầu tiên của bạn</h2><p class="text-secondary">Thông tin cơ bản dành cho người từ 18 tuổi. Ảnh có thể thêm sau; hồ sơ cần ảnh để xuất hiện trong khám phá.</p><div class="row g-3">
+            <div class="col-md-6"><label class="form-label" for="ob-name">Tên hiển thị</label><input id="ob-name" class="form-control" required maxlength="100" autocomplete="nickname"></div>
+            <div class="col-md-6"><label class="form-label" for="ob-birthday">Ngày sinh</label><input id="ob-birthday" class="form-control" type="date" required><div class="form-text">Ngày sinh không hiển thị công khai.</div></div>
+            <div class="col-md-6"><label class="form-label" for="ob-gender">Giới tính</label><select id="ob-gender" class="form-select"><option value="MALE">Nam</option><option value="FEMALE">Nữ</option><option value="OTHER">Khác</option></select></div>
+            <div class="col-md-6"><label class="form-label" for="ob-looking">Bạn muốn tìm</label><select id="ob-looking" class="form-select"><option value="ANY">Tất cả</option><option value="MALE">Nam</option><option value="FEMALE">Nữ</option><option value="OTHER">Khác</option></select></div>
+            <div class="col-12"><label class="form-label" for="ob-city">Thành phố hiện tại</label><input id="ob-city" class="form-control" required maxlength="120" autocomplete="address-level2"></div>
+            <div class="col-12"><div class="onboarding-upload"><label class="form-label fw-semibold" for="ob-photo">Một bức ảnh của bạn (không bắt buộc)</label><input id="ob-photo" class="form-control" type="file" accept="image/jpeg,image/png,image/gif"><p class="form-text mb-2">JPEG, PNG hoặc GIF, tối đa 10 MB/ảnh và 6 ảnh. Ảnh chỉ được gửi khi bạn nhấn “Tải ảnh” hoặc lưu bước này.</p><button type="button" class="btn btn-outline-danger" data-onboarding-upload>Tải ảnh</button><div class="row g-3 mt-2" data-onboarding-images></div></div></div>
+        </div></section>
+        <section data-onboarding-step="2" hidden><h2 class="h4" tabindex="-1">Những điều làm nên bạn</h2><p class="text-secondary">Một vài dòng chân thành giúp người khác tìm thấy điểm chung.</p><label class="form-label" for="ob-bio">Giới thiệu</label><textarea id="ob-bio" class="form-control mb-4" rows="4" maxlength="1000" placeholder="Mình thích những buổi sáng yên tĩnh, một cuốn sách hay…"></textarea><h3 class="h6">Câu hỏi cá tính</h3><p class="small text-secondary">Chọn tối đa 3 câu hỏi, mỗi câu trả lời tối đa 180 ký tự. Bạn có thể sửa hoặc xóa trong hồ sơ.</p><div data-question-editor="onboarding"></div></section>
+        <section data-onboarding-step="3" hidden><h2 class="h4" tabindex="-1">Bạn thích dành thời gian cho điều gì?</h2><p class="text-secondary">Chọn tối đa 10 sở thích. Sở thích chung cũng giúp bạn có gợi ý mở lời.</p><p class="small text-rose" data-interest-count aria-live="polite"></p><div class="row row-cols-2 row-cols-md-3 g-2" data-onboarding-interests></div></section>
+        <section data-onboarding-step="4" hidden><h2 class="h4" tabindex="-1">Một kết nối bạn đang tìm</h2><p class="text-secondary">Điều chỉnh phạm vi tìm kiếm. Có thể thay đổi sau trong Tùy chọn.</p><div class="row g-3">
+            <div class="col-6"><label class="form-label" for="ob-min-age">Tuổi từ</label><input id="ob-min-age" class="form-control" type="number" min="18" max="120" required value="18"></div>
+            <div class="col-6"><label class="form-label" for="ob-max-age">Đến tuổi</label><input id="ob-max-age" class="form-control" type="number" min="18" max="120" required value="99"></div>
+            <div class="col-md-6"><label class="form-label" for="ob-distance">Khoảng cách tối đa</label><select id="ob-distance" class="form-select"><option value="">Không giới hạn</option><option value="5">5 km</option><option value="10">10 km</option><option value="20">20 km</option><option value="50">50 km</option><option value="100">100 km</option></select><div class="form-text">Cần lưu vị trí gần đúng trong chỉnh sửa hồ sơ để lọc khoảng cách.</div></div>
+            <div class="col-md-6"><label class="form-label" for="ob-city-filter">Thành phố tìm kiếm</label><input id="ob-city-filter" class="form-control" maxlength="120" placeholder="Để trống để xem mọi nơi"></div>
+            <div class="col-md-6"><label class="form-label" for="ob-gender-filter">Giới tính tìm kiếm</label><select id="ob-gender-filter" class="form-select"><option value="ANY">Tất cả</option><option value="MALE">Nam</option><option value="FEMALE">Nữ</option><option value="OTHER">Khác</option></select></div>
+            <div class="col-12"><label class="form-check"><input class="form-check-input" type="checkbox" id="ob-only-photo"><span class="form-check-label">Chỉ xem hồ sơ có ảnh</span></label></div>
+        </div></section>
+        <div class="onboarding-actions"><button type="button" class="btn btn-outline-secondary" data-onboarding-back>← Bước trước</button><button type="submit" class="btn btn-rose" data-onboarding-next>Lưu &amp; tiếp tục →</button><button type="button" class="btn btn-link text-secondary" data-onboarding-skip>Bỏ qua bước này</button></div>
+    </form>
+    <div class="d-flex flex-wrap gap-3 align-items-center mt-3"><button class="btn btn-link text-secondary p-0" type="button" data-onboarding-later disabled>Để sau, về trang chủ</button><span class="small text-secondary" data-onboarding-status aria-live="polite"></span></div>
+    <noscript><p class="alert alert-info mt-3">Bật JavaScript để lưu từng bước, hoặc <a href="/profile/edit">đến chỉnh sửa hồ sơ</a>.</p></noscript>
+</main>
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js?v=20261004-expressive"></script><script src="/js/profile-questions.js?v=20261004-resume"></script><script src="/js/onboarding.js?v=20261004-empty-catalog"></script>
+</body>
+</html>

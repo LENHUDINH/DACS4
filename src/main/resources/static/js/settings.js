@@ -304,19 +304,5 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (error) { fail(error); }
 
 
-    // ---------- Appearance (stored on this device) ----------
-    const appearance = window.HGAppearance;
-    if (appearance) {
-        const paint = () => {
-            document.querySelectorAll('[data-theme-choice]').forEach((b) => b.classList.toggle('active', b.dataset.themeChoice === appearance.theme()));
-            document.querySelectorAll('[data-font-choice]').forEach((b) => b.classList.toggle('active', b.dataset.fontChoice === appearance.font()));
-            val('reduceMotion').checked = appearance.reducedMotion();
-        };
-        document.querySelectorAll('[data-theme-choice]').forEach((b) =>
-            b.addEventListener('click', () => { appearance.setTheme(b.dataset.themeChoice); paint(); }));
-        document.querySelectorAll('[data-font-choice]').forEach((b) =>
-            b.addEventListener('click', () => { appearance.setFont(b.dataset.fontChoice); paint(); }));
-        val('reduceMotion').addEventListener('change', (event) => appearance.setReducedMotion(event.target.checked));
-        paint();
-    }
+    // Appearance controls mount immediately in theme-boot.js, independently of API latency.
 });

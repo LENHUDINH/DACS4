@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Đăng nhập')}"></head>
-<body><main class="auth-shell">
-    <section class="auth-story"><a class="navbar-brand fw-bold" href="/login"><span class="brand-heart" aria-hidden="true">♥</span> Hẹn Gặp</a>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: publicHead('Đăng nhập')}"></head>
+<body class="public-page"><div class="public-atmosphere" aria-hidden="true"></div><main class="auth-shell">
+    <section class="auth-story"><a class="navbar-brand fw-bold public-brand" href="/"><span class="brand-heart" aria-hidden="true">♥</span> Hẹn Gặp<span class="visually-hidden"> — Giới thiệu</span></a>
         <div><p class="eyebrow">Gặp gỡ. Trò chuyện. Kết nối.</p><h1>Mỗi kết nối đẹp<br>bắt đầu từ một<br><em>lời chào.</em></h1></div>
         <div th:replace="~{fragments/scenery :: scene}"></div>
         <p class="small text-secondary mb-0">Một không gian dành cho những cuộc gặp chân thành.<br>Dành cho người dùng từ 18 tuổi.</p>
@@ -17,4 +17,4 @@
         <p class="mt-3 mb-0 text-center small"><a href="/forgot-password">Quên mật khẩu?</a></p>
         <p class="mt-2 mb-0 text-center small">Chưa có tài khoản? <a href="/register">Tạo tài khoản</a></p>
     </div></section>
-</main><script src="/js/auth.js"></script></body></html>
+</main><script src="/js/auth.js?v=20261004-features"></script></body></html>

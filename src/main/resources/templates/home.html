@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Trang chủ')}"></head>
+<head th:replace="~{fragments/layout :: appHead('Trang chủ')}"></head>
 <body><nav th:replace="~{fragments/layout :: navigation}"></nav>
 <main class="container app-main">
-    <div class="d-flex justify-content-between align-items-center mb-4 gap-3"><span class="eyebrow" data-home-greeting>Chào bạn, một ngày mới để kết nối</span><span class="realtime-indicator" data-realtime-status role="status">Đang kết nối</span></div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2"><span class="eyebrow" data-home-greeting>Chào bạn, một ngày mới để kết nối</span><span class="realtime-indicator" data-realtime-status role="status">Đang kết nối</span></div>
     <section class="hero-panel home-hero app-card p-4 p-lg-5 mb-4">
         <div class="welcome-note" data-welcome-note hidden role="status"><span aria-hidden="true">✦</span><span data-welcome-name>Rất vui được gặp bạn. Một kết nối mới đang chờ.</span></div>
         <div class="row align-items-center g-4"><div class="col-lg-7 hero-editorial">
@@ -14,6 +14,10 @@
         </div><div class="col-lg-5 hero-scenery"><div th:replace="~{fragments/scenery :: scene}"></div></div></div>
     </section>
     <div class="alert alert-danger d-none" data-page-error role="alert"></div>
+    <aside class="card app-card mb-4" data-onboarding-resume hidden aria-label="Tiếp tục tạo hồ sơ"><div class="card-body p-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div><p class="eyebrow mb-2">Theo nhịp của bạn</p><h2 class="h5">Tiếp tục làm quen với Hẹn Gặp</h2><p class="text-secondary mb-0" data-onboarding-summary>Những bước đã lưu đang chờ bạn hoàn thiện.</p></div>
+        <a class="btn btn-rose" href="/onboarding">Tiếp tục thiết lập →</a>
+    </div></aside>
     <section class="card app-card mb-5"><div class="card-body p-4"><div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
         <div><p class="eyebrow mb-2">Bắt đầu từ bạn</p><h2 class="h5" data-home-profile-title>Hồ sơ của bạn</h2><p class="text-secondary mb-0" data-home-profile>Đang tải thông tin…</p></div>
         <a class="btn btn-outline-danger" href="/profile/edit" data-home-profile-link>Hoàn thiện hồ sơ →</a>
@@ -26,5 +30,5 @@
     </div>
     <p class="text-center small text-secondary mt-5 mb-0">Gặp gỡ thoải mái, chia sẻ theo cách bạn muốn. Dành cho người từ 18 tuổi.</p>
 </main>
-<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js"></script><script src="/js/home.js"></script>
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js?v=20261004-expressive"></script><script src="/js/home.js?v=20261004-features"></script>
 </body></html>

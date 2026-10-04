@@ -12,11 +12,14 @@
     let typingSent = false;
     let recorder = null;
     let microphoneStream = null;
-    let recordingStartedAt = null;
     let recordingTimeout = null;
-    let discardRecording = false;
+    let recordingEpoch = 0;
+    let pageSuspended = false;
     let partnerId = null;
     let historyLoading = false;
+    let historyTask = null;
+    let historyRendering = false;
+    let sendingText = false;
     let bufferedMessages = [];
     const renderedCalls = new Map();
     const bufferedCalls = new Map();
@@ -27,6 +30,17 @@
     let replyTarget = null;
     let pinRefresh = null;
     let pinUpdates = null;
+    let realtimeRefresh = null;
+    let searchEpoch = 0;
+    let contextEpoch = 0;
+    let searchTimer = null;
+    let searchPage = 0;
+    let searchHasNext = false;
+    let searchQuery = '';
+    let searchLoading = false;
+    const searchResults = new Map();
+    let icebreakersTask = null;
+    let icebreakersLoaded = false;
 
     function preview(message) {
         if (message.recalledAt) return 'Tin nhắn đã thu hồi';
@@ -112,26 +126,169 @@
         } catch (error) { showError(error); } finally { button.disabled = false; }
     }
 
-    function searchText(value) {
-        return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLocaleLowerCase('vi');
+    function filterMessages() {
+        // Search has its own result panel; reading history and call summaries stay in place.
+        let changed = false;
+        searchResults.forEach((_, id) => {
+            const current = knownMessages.get(id);
+            if (current?.recalledAt || current?.sensitive) { searchResults.delete(id); changed = true; }
+        });
+        if (changed) {
+            renderSearchResults();
+            document.querySelector('[data-chat-search-count]').textContent = `${searchResults.size} kết quả đang hiển thị. Tin thu hồi hoặc nhạy cảm đã được bỏ khỏi kết quả.`;
+        }
     }
 
-    function filterMessages() {
-        const query = searchText(document.getElementById('chat-search').value.trim());
-        let count = 0;
-        rendered.forEach((row) => {
-            const message = knownMessages.get(Number(row.dataset.messageId));
-            const found = !query || (!message?.recalledAt && searchText(message?.sensitive ? 'Nội dung nhạy cảm' : (message?.content || message?.locationLabel || '')).includes(query));
-            row.classList.toggle('chat-filtered', !found);
-            if (found) count++;
+    function renderSearchResults() {
+        const list = document.querySelector('[data-chat-search-results]');
+        if (!list) return;
+        list.replaceChildren();
+        searchResults.forEach((result) => {
+            const button = App.node('button', undefined, 'chat-search-result');
+            button.type = 'button'; button.dataset.searchMessageId = result.id;
+            button.append(App.node('span', result.excerpt));
+            const time = App.node('time', `${result.senderId === currentUserId ? 'Bạn' : 'Người kia'} · ${new Date(result.createdAt).toLocaleString('vi-VN', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}`);
+            time.dateTime = result.createdAt; button.append(time);
+            button.addEventListener('click', () => jumpToSearchResult(result.id, button));
+            list.append(button);
         });
-        renderedCalls.forEach((row) => row.classList.toggle('chat-filtered', !!query));
-        document.querySelector('[data-chat-search-count]').textContent = query ? `${count} kết quả trong ${rendered.size} tin đã tải. Tải lịch sử cũ hơn để tìm thêm.` : '';
+        document.querySelector('[data-chat-search-more]').hidden = !searchHasNext;
+    }
+
+    function clearSearch() {
+        ++searchEpoch; clearTimeout(searchTimer); searchLoading = false;
+        searchResults.clear(); searchQuery = ''; searchPage = 0; searchHasNext = false;
+        const panel = document.querySelector('[data-chat-search-panel]');
+        if (panel) { panel.hidden = true; panel.setAttribute('aria-busy', 'false'); }
+        document.querySelector('[data-chat-search-clear]')?.setAttribute('hidden', '');
+        const submit = document.querySelector('[data-chat-search-form] [type=submit]');
+        if (submit) submit.disabled = false;
+        const more = document.querySelector('[data-chat-search-more]');
+        if (more) { more.disabled = false; more.hidden = true; }
+        document.querySelector('[data-chat-search-count]').textContent = '';
+        messagesRoot.querySelectorAll('.chat-search-target').forEach(row => row.classList.remove('chat-search-target'));
+    }
+
+    async function runSearch(page = 0, append = false) {
+        const term = document.getElementById('chat-search').value.trim();
+        if (term.length < 2) { clearSearch(); if (term) document.querySelector('[data-chat-search-count]').textContent = 'Nhập ít nhất 2 ký tự để tìm.'; return; }
+        const epoch = ++searchEpoch;
+        searchLoading = true;
+        const panel = document.querySelector('[data-chat-search-panel]');
+        panel.hidden = false; panel.setAttribute('aria-busy', 'true');
+        const submit = document.querySelector('[data-chat-search-form] [type=submit]'); submit.disabled = true;
+        const more = document.querySelector('[data-chat-search-more]'); more.disabled = true;
+        document.querySelector('[data-chat-search-clear]').hidden = false;
+        const status = document.querySelector('[data-chat-search-count]'); status.textContent = 'Đang tìm trong lịch sử…';
+        if (!append) { searchResults.clear(); searchHasNext = false; renderSearchResults(); }
+        try {
+            const result = await App.api(`/api/messages/${matchId}/search?q=${encodeURIComponent(term)}&page=${page}&size=12`);
+            if (epoch !== searchEpoch || pageSuspended) return;
+            searchQuery = term; searchPage = result.page; searchHasNext = result.hasNext;
+            result.items.forEach(item => {
+                const current = knownMessages.get(item.id);
+                if (!current?.recalledAt && !current?.sensitive) searchResults.set(item.id, item);
+            });
+            renderSearchResults();
+            status.textContent = searchResults.size ? `${searchResults.size} kết quả${searchHasNext ? ', còn kết quả khác' : ''}. Chọn để mở đoạn hội thoại.` : 'Không tìm thấy tin nhắn phù hợp.';
+        } catch (error) {
+            if (epoch === searchEpoch && !pageSuspended) status.textContent = `${error.message} Bạn có thể thử tìm lại.`;
+        } finally {
+            if (epoch === searchEpoch) { searchLoading = false; submit.disabled = false; more.disabled = false; panel.setAttribute('aria-busy','false'); }
+        }
+    }
+
+    async function jumpToSearchResult(messageId, button) {
+        const epoch = searchEpoch;
+        const intent = ++contextEpoch;
+        button.disabled = true;
+        document.querySelector('[data-chat-search-count]').textContent = 'Đang mở đoạn hội thoại…';
+        try {
+            const context = await App.api(`/api/messages/${matchId}/${messageId}/context`);
+            if (historyTask) await historyTask.catch(() => {});
+            if (epoch !== searchEpoch || intent !== contextEpoch || pageSuspended) return;
+            const priorRendering = historyRendering;
+            historyRendering = true;
+            try { context.items.forEach(message => appendMessage(message, true, false)); }
+            finally { historyRendering = priorRendering; }
+            filterMessages();
+            messagesRoot.querySelectorAll('.chat-search-target').forEach(row => row.classList.remove('chat-search-target'));
+            const row = messagesRoot.querySelector(`[data-message-id="${CSS.escape(String(context.targetId))}"]`);
+            if (!row || knownMessages.get(context.targetId)?.recalledAt || knownMessages.get(context.targetId)?.sensitive) throw new Error('Tin nhắn không còn hiển thị. Hãy tìm lại.');
+            row.classList.add('chat-search-target'); row.tabIndex = -1;
+            row.scrollIntoView({block:'center', behavior:'auto'}); row.focus({preventScroll:true});
+            document.querySelector('[data-chat-search-count]').textContent = 'Đã mở thêm đoạn hội thoại quanh kết quả. Lịch sử hiện có và bản nháp được giữ nguyên.';
+            context.items.forEach(markSeen);
+        } catch (error) {
+            if (epoch === searchEpoch && intent === contextEpoch && !pageSuspended) document.querySelector('[data-chat-search-count]').textContent = `${error.message} Chọn lại kết quả để thử lại.`;
+        } finally { button.disabled = false; }
+    }
+
+    function setupSearch() {
+        const form = document.querySelector('[data-chat-search-form]');
+        if (!form) return;
+        form.addEventListener('submit', event => { event.preventDefault(); clearTimeout(searchTimer); runSearch(); });
+        const input = document.getElementById('chat-search');
+        input.addEventListener('input', () => {
+            clearTimeout(searchTimer); ++searchEpoch;
+            if (input.value.trim().length < 2) { clearSearch(); if (input.value.trim()) document.querySelector('[data-chat-search-count]').textContent = 'Nhập ít nhất 2 ký tự để tìm.'; return; }
+            searchLoading = false;
+            form.querySelector('[type=submit]').disabled = false;
+            document.querySelector('[data-chat-search-panel]').setAttribute('aria-busy', 'false');
+            searchTimer = setTimeout(() => runSearch(), 320);
+        });
+        document.querySelector('[data-chat-search-clear]').addEventListener('click', () => { input.value = ''; clearSearch(); input.focus(); });
+        document.querySelector('[data-chat-search-more]').addEventListener('click', () => {
+            if (!searchLoading && searchHasNext && input.value.trim() === searchQuery) runSearch(searchPage + 1, true);
+        });
+    }
+
+    async function loadIcebreakers() {
+        if (icebreakersTask) return icebreakersTask;
+        const status = document.querySelector('[data-icebreakers-status]');
+        const retry = document.querySelector('[data-icebreakers-retry]');
+        retry.hidden = true; status.textContent = 'Đang tìm gợi ý mở lời…';
+        icebreakersTask = (async () => {
+            try {
+                const result = await App.api(`/api/messages/${matchId}/icebreakers`);
+                if (pageSuspended) return;
+                const list = document.querySelector('[data-icebreakers-list]'); list.replaceChildren();
+                document.querySelector('[data-shared-interest-count]').textContent = result.sharedInterests.length ? `· ${result.sharedInterests.length} sở thích chung` : '';
+                status.textContent = result.suggestions.length ? 'Chọn một câu để thêm vào bản nháp. Bạn có thể sửa trước khi gửi.' : 'Bạn có thể bắt đầu bằng một lời chào theo cách của mình.';
+                result.suggestions.forEach(suggestion => {
+                    const button = App.node('button', suggestion, 'chat-icebreaker'); button.type = 'button';
+                    button.addEventListener('click', () => {
+                        const input = document.getElementById('chat-text');
+                        const next = input.value.trim() ? `${input.value} ${suggestion}` : suggestion;
+                        if (next.length > input.maxLength && input.maxLength > 0) { status.textContent = 'Bản nháp đã gần đủ 4.000 ký tự. Hãy sửa bớt trước khi thêm gợi ý.'; return; }
+                        input.value = next; input.dispatchEvent(new Event('input', {bubbles:true}));
+                        document.querySelector('[data-icebreakers]').open = false;
+                        input.focus(); input.setSelectionRange(next.length, next.length);
+                    }); list.append(button);
+                });
+                icebreakersLoaded = true;
+            } catch (error) { status.textContent = error.message; retry.hidden = false; }
+        })().finally(() => { icebreakersTask = null; });
+        return icebreakersTask;
+    }
+
+    function setupIcebreakers() {
+        const details = document.querySelector('[data-icebreakers]');
+        if (!details) return;
+        details.addEventListener('toggle', () => { if (details.open && !icebreakersLoaded) loadIcebreakers(); });
+        document.querySelector('[data-icebreakers-retry]').addEventListener('click', loadIcebreakers);
     }
 
     function placeInTimeline(row, timestamp, key) {
         row.dataset.timelineTime = String(Date.parse(timestamp) || 0);
         row.dataset.timelineKey = key;
+        const last = messagesRoot.lastElementChild;
+        if (!last || (last !== row && last.dataset.timelineTime
+                && (Number(last.dataset.timelineTime) < Number(row.dataset.timelineTime)
+                    || (last.dataset.timelineTime === row.dataset.timelineTime && last.dataset.timelineKey <= key)))) {
+            messagesRoot.append(row);
+            return;
+        }
         const next = [...messagesRoot.querySelectorAll('[data-timeline-time]')].find((candidate) =>
             candidate !== row && (Number(candidate.dataset.timelineTime) > Number(row.dataset.timelineTime)
                 || (candidate.dataset.timelineTime === row.dataset.timelineTime && candidate.dataset.timelineKey > key)));
@@ -140,7 +297,7 @@
 
     function appendCall(call, animate = true) {
         if (call.matchId !== matchId || !CallDetails.terminal.includes(call.status)) return;
-        const nearBottom = messagesRoot.scrollHeight - messagesRoot.scrollTop - messagesRoot.clientHeight < 100;
+        const nearBottom = !historyRendering && messagesRoot.scrollHeight - messagesRoot.scrollTop - messagesRoot.clientHeight < 100;
         messagesRoot.querySelector('[data-chat-empty]')?.remove();
         const existing = renderedCalls.get(call.callId);
         const row = existing || App.node('article', undefined, 'chat-call-row');
@@ -166,7 +323,7 @@
         card.append(symbol, copy, retry); row.replaceChildren(card);
         placeInTimeline(row, call.endedAt || call.createdAt, `CALL-${String(call.callId).padStart(20, '0')}`);
         renderedCalls.set(call.callId, row);
-        filterMessages();
+        if (!historyRendering) filterMessages();
         if (animate && !existing) window.HGMotion?.reveal(row, 0, 160);
         if (animate && nearBottom) messagesRoot.scrollTop = messagesRoot.scrollHeight;
     }
@@ -178,6 +335,17 @@
     }
 
     function showError(error) { App.renderProblem(document.querySelector('[data-page-error]'), error); }
+
+    function markSeen(message) {
+        if (message.senderId === currentUserId || !message.id || message.seenAt) return;
+        if (client?.connected) {
+            try {
+                client.publish({destination: '/app/chat.seen', body: JSON.stringify({matchId, messageId: message.id})});
+                return;
+            } catch (_) { /* The socket may close between the readiness check and publish. */ }
+        }
+        App.api(`/api/messages/${matchId}/${message.id}/seen`, {method: 'POST'}).catch(showError);
+    }
 
     // Must stay in sync with ChatService.ALLOWED_REACTIONS on the server.
     const REACTION_EMOJIS = ['❤️', '😂', '😍', '😮', '😢', '👍', '🔥', '👏', '🎉', '😊', '😅', '🙌'];
@@ -236,13 +404,9 @@
 
     function react(messageId, emoji) {
         if (!messageId) return;
-        if (client?.connected) {
-            client.publish({destination: '/app/chat.react', body: JSON.stringify({matchId, messageId, emoji})});
-        } else {
-            App.api(`/api/messages/${matchId}/${messageId}/reactions`,
-                {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({emoji})})
-                .then(updateMessage).catch(showError);
-        }
+        App.api(`/api/messages/${matchId}/${messageId}/reactions`,
+            {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({emoji})})
+            .then(updateMessage).catch(showError);
     }
 
     function appendMessage(message, prepend = false, animate = true, force = false) {
@@ -256,6 +420,10 @@
             if (message.id && !old.dataset.messageId) old.dataset.messageId = message.id;
             if (!force && (!previous || (previous.revision || 0) >= (message.revision || 0))) {
                 renderReactions(old, message);
+                const meta = old.querySelector('[data-message-meta]');
+                if (message.senderId === currentUserId && message.seenAt && meta && !meta.textContent.includes('Đã xem')) {
+                    meta.append(document.createTextNode(' · Đã xem'));
+                }
                 return old;
             }
             old.remove();
@@ -323,17 +491,25 @@
             bubble.append(actions);
         }
         row.append(bubble);
-        const nearBottom = messagesRoot.scrollHeight - messagesRoot.scrollTop - messagesRoot.clientHeight < 100;
+        const nearBottom = !historyRendering && messagesRoot.scrollHeight - messagesRoot.scrollTop - messagesRoot.clientHeight < 100;
         placeInTimeline(row, message.createdAt || new Date().toISOString(), `MESSAGE-${String(message.id || 0).padStart(20, '0')}`);
         if (animate && !prepend) window.HGMotion?.reveal(row, 0, 160);
         rendered.set(key, row);
         renderReactions(row, message);
-        filterMessages();
-        if (!prepend && (!animate || own || nearBottom)) messagesRoot.scrollTop = messagesRoot.scrollHeight;
+        if (!historyRendering) filterMessages();
+        if (!historyRendering && !prepend && (!animate || own || nearBottom)) messagesRoot.scrollTop = messagesRoot.scrollHeight;
         return row;
     }
 
-    async function loadHistory(page = 0, prepend = false) {
+    function loadHistory(page = 0, prepend = false, refresh = false) {
+        if (historyTask) {
+            return refresh ? historyTask.catch(() => {}).then(() => loadHistory(0, false, true)) : historyTask;
+        }
+        historyTask = fetchHistory(page, prepend, refresh).finally(() => { historyTask = null; });
+        return historyTask;
+    }
+
+    async function fetchHistory(page, prepend, refresh) {
         historyLoading = true;
         let history;
         try { history = await App.api(`/api/messages/${matchId}/timeline?page=${page}&size=40`); }
@@ -344,26 +520,25 @@
             throw error;
         }
         const previousScrollHeight = messagesRoot.scrollHeight, previousScrollTop = messagesRoot.scrollTop;
-        if (!prepend) { messagesRoot.replaceChildren(); rendered.clear(); renderedCalls.clear(); }
-        if (prepend) {
-            const previousScrollHeight = messagesRoot.scrollHeight;
-            const olderButton = messagesRoot.querySelector('[data-chat-older]');
-            olderButton?.remove();
-            [...history.items].reverse().forEach((message) => appendMessage(message, true, false));
-            if (olderButton) messagesRoot.prepend(olderButton);
-            messagesRoot.scrollTop = messagesRoot.scrollHeight - previousScrollHeight;
-        } else history.items.forEach((message) => appendMessage(message, false, false));
-        (history.calls || []).forEach((call) => appendCall(call, false));
-        historyLoading = false;
-        bufferedMessages.splice(0).forEach((message) => appendMessage(message));
-        bufferedCalls.forEach((call) => appendCall(call)); bufferedCalls.clear();
+        const nearBottom = previousScrollHeight - previousScrollTop - messagesRoot.clientHeight < 100;
+        historyRendering = true;
+        try {
+            if (!prepend && !refresh) { messagesRoot.replaceChildren(); rendered.clear(); renderedCalls.clear(); }
+            [...history.items].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id - b.id)
+                .forEach((message) => appendMessage(message, true, false));
+            (history.calls || []).forEach((call) => appendCall(call, false));
+            bufferedMessages.splice(0).forEach((message) => appendMessage(message));
+            bufferedCalls.forEach((call) => appendCall(call)); bufferedCalls.clear();
+        } finally { historyLoading = false; historyRendering = false; }
+        filterMessages();
         if (prepend) messagesRoot.scrollTop = previousScrollTop + messagesRoot.scrollHeight - previousScrollHeight;
-        else messagesRoot.scrollTop = messagesRoot.scrollHeight;
+        else if (!refresh || nearBottom) messagesRoot.scrollTop = messagesRoot.scrollHeight;
+        else messagesRoot.scrollTop = previousScrollTop;
         if (!rendered.size && !renderedCalls.size) {
             const empty = App.node('div', 'Một lời chào có thể mở đầu một câu chuyện hay. Gửi tin nhắn đầu tiên nhé!', 'empty-state');
             empty.dataset.chatEmpty = ''; messagesRoot.append(empty);
         }
-        historyPage = page; historyHasNext = history.hasNext;
+        if (!refresh || historyPage === 0) { historyPage = page; historyHasNext = history.hasNext; }
         let older = document.querySelector('[data-chat-older]');
         if (!older) {
             older = App.node('button', 'Xem lịch sử cũ hơn', 'btn btn-sm btn-link d-block mx-auto');
@@ -376,8 +551,7 @@
             });
         }
         older.classList.toggle('d-none', !historyHasNext);
-        history.items.filter((message) => message.senderId !== currentUserId && message.id)
-            .forEach((message) => { try { client?.publish({destination: '/app/chat.seen', body: JSON.stringify({matchId, messageId: message.id})}); } catch (_) { } });
+        history.items.forEach(markSeen);
     }
 
     async function loadChatPartner() {
@@ -402,7 +576,7 @@
 
     async function sendText(text) {
         const submittedReply = replyTarget;
-        const request = {matchId, clientMessageId: crypto.randomUUID(), content: text, replyToId: submittedReply?.id || null};
+        const request = {matchId, clientMessageId: App.requestId(), content: text, replyToId: submittedReply?.id || null};
         // Persist first and surface authorization/network failures before clearing the draft.
         const message = await App.api(`/api/messages/${matchId}`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(request)});
         appendMessage(message);
@@ -411,7 +585,7 @@
 
     async function uploadMedia(kind, file, durationMs = null) {
         if (file.size > (kind === 'image' ? 10 : 15) * 1024 * 1024) throw new Error(kind === 'image' ? 'Ảnh tối đa 10 MB.' : 'Bản ghi tối đa 15 MB.');
-        const clientMessageId = crypto.randomUUID();
+        const clientMessageId = App.requestId();
         const form = new FormData(); form.append('file', file, file.name || (kind === 'image' ? 'image.png' : 'voice.webm'));
         const query = new URLSearchParams({clientMessageId});
         if (durationMs != null) query.set('durationMs', String(durationMs));
@@ -421,31 +595,43 @@
 
     async function startRecording(button) {
         if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('Trình duyệt không hỗ trợ ghi âm.');
-        microphoneStream = await navigator.mediaDevices.getUserMedia({audio: true});
-        const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/ogg']
+        const token = recordingEpoch;
+        if (pageSuspended) { button.disabled = false; return; }
+        const media = await navigator.mediaDevices.getUserMedia({audio: true});
+        // A permission dialog may resolve after navigation or a bfcache restore.
+        if (pageSuspended || token !== recordingEpoch) {
+            media.getTracks().forEach((track) => track.stop());
+            button.disabled = false;
+            return;
+        }
+        microphoneStream = media;
+        const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/ogg', 'audio/mp4']
             .find((type) => MediaRecorder.isTypeSupported(type));
-        recorder = new MediaRecorder(microphoneStream, mimeType ? {mimeType} : undefined);
-        const chunks = []; discardRecording = false;
-        recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
-        recorder.onstop = async () => {
-            microphoneStream?.getTracks().forEach((track) => track.stop()); microphoneStream = null;
+        const activeRecorder = new MediaRecorder(media, mimeType ? {mimeType} : undefined);
+        recorder = activeRecorder;
+        const chunks = [], startedAt = Date.now();
+        activeRecorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+        activeRecorder.onstop = async () => {
+            button.disabled = true;
+            media.getTracks().forEach((track) => track.stop());
+            if (microphoneStream === media) microphoneStream = null;
             clearTimeout(recordingTimeout);
-            button.disabled = false; button.textContent = 'Ghi âm';
-            if (discardRecording) return;
-            const mimeType = recorder.mimeType || chunks[0]?.type || 'audio/webm';
+            button.textContent = 'Đang gửi bản ghi…';
+            if (token !== recordingEpoch) { button.disabled = false; button.textContent = 'Ghi âm'; return; }
+            const mimeType = activeRecorder.mimeType || chunks[0]?.type || 'audio/webm';
             const blob = new Blob(chunks, {type: mimeType});
-            const durationMs = Math.min(Date.now() - recordingStartedAt, 600000);
-            if (blob.size) {
-                try { await uploadMedia('voice', new File([blob], `voice-${Date.now()}.${mimeType.includes('ogg') ? 'ogg' : mimeType.includes('mp4') ? 'mp4' : 'webm'}`, {type: blob.type}), durationMs); }
-                catch (error) { showError(error); }
-            }
+            const durationMs = Math.min(Date.now() - startedAt, 600000);
+            try {
+                if (blob.size) await uploadMedia('voice', new File([blob], `voice-${Date.now()}.${mimeType.includes('ogg') ? 'ogg' : mimeType.includes('mp4') ? 'mp4' : 'webm'}`, {type: blob.type}), durationMs);
+            } catch (error) { showError(error); }
+            finally { button.disabled = false; button.textContent = 'Ghi âm'; }
         };
-        recordingStartedAt = Date.now(); recorder.start(); button.disabled = false; button.textContent = 'Dừng và gửi';
-        recordingTimeout = setTimeout(() => { if (recorder?.state === 'recording') recorder.stop(); }, 600000);
+        activeRecorder.start(); button.disabled = false; button.textContent = 'Dừng và gửi';
+        recordingTimeout = setTimeout(() => { if (activeRecorder.state === 'recording') activeRecorder.stop(); }, 600000);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-        document.getElementById('chat-search').addEventListener('input', filterMessages);
+        setupSearch(); setupIcebreakers();
         document.querySelector('[data-reply-cancel]').addEventListener('click', () => selectReply(null));
         document.addEventListener('app:call-state', ({detail}) => {
             callAvailable = detail.available;
@@ -462,14 +648,15 @@
             const me = await App.api('/api/auth/me'); currentUserId = me.userId;
             await loadChatPartner();
             await loadHistory();
-            client = await App.connectRealtime().catch(() => null);
             App.subscribe('/user/queue/chat', (frame) => {
                 const message = JSON.parse(frame.body); if (message.matchId !== matchId) return;
                 if (historyLoading) bufferedMessages.push(message); else appendMessage(message);
-                if (message.senderId !== currentUserId && message.id) client.publish({destination: '/app/chat.seen', body: JSON.stringify({matchId, messageId: message.id})});
+                markSeen(message);
             });
             App.subscribe('/user/queue/chat-seen', (frame) => {
                 const seen = JSON.parse(frame.body); if (seen.matchId !== matchId) return;
+                const message = knownMessages.get(seen.messageId);
+                if (message) knownMessages.set(message.id, {...message, seenAt: message.seenAt || new Date().toISOString()});
                 const row = messagesRoot.querySelector(`[data-message-id="${CSS.escape(String(seen.messageId))}"]`);
                 const meta = row?.querySelector('[data-message-meta]'); if (meta && !meta.textContent.includes('Đã xem')) meta.append(document.createTextNode(' · Đã xem'));
             });
@@ -488,26 +675,43 @@
                 document.querySelector('[data-chat-presence]').textContent = event.online ? 'Đang trực tuyến' : 'Ngoại tuyến';
                 document.querySelector('[data-chat-presence-dot]')?.classList.toggle('online', event.online);
             });
-            if (client?.connected) await loadHistory();
-            await loadPins();
-            document.addEventListener('app:realtime-ready', (event) => { if (event.detail.reconnected) Promise.all([loadHistory(), loadPins()]).catch(showError); });
+            await loadPins().catch(showError);
+            function refreshRealtime() {
+                if (realtimeRefresh) return realtimeRefresh;
+                realtimeRefresh = App.connectRealtime().then((connected) => {
+                    client = connected;
+                    if (client?.connected) return Promise.all([loadHistory(0, false, true), loadPins()]);
+                }).finally(() => { realtimeRefresh = null; });
+                return realtimeRefresh;
+            }
+            document.addEventListener('app:realtime-ready', () => refreshRealtime().catch(showError));
+            // Sending over HTTP remains available while the websocket reconnects.
+            refreshRealtime().catch(() => {});
         } catch (error) { showError(error); messagesRoot.replaceChildren(App.node('div', error.message, 'empty-state')); return false; }
         return true;
         }
-        const initialized = initializeChat();
+        let initialized = initializeChat();
+        async function ready() {
+            const pending = initialized;
+            if (await pending) return true;
+            if (initialized === pending) initialized = initializeChat();
+            return initialized;
+        }
 
         document.querySelector('[data-chat-form]').addEventListener('submit', async (event) => {
             event.preventDefault();
+            if (sendingText) return;
             const input = document.getElementById('chat-text'); const text = input.value.trim();
             if (!text) return;
+            sendingText = true;
             const button = event.currentTarget.querySelector('[type=submit]'); button.disabled = true;
             App.clearProblem(document.querySelector('[data-page-error]'));
             try {
-                if (!await initialized) return;
+                if (!await ready()) return;
                 await sendText(text); if (input.value.trim() === text) input.value = '';
             }
             catch (error) { showError(error); }
-            finally { button.disabled = false; input.focus(); }
+            finally { sendingText = false; button.disabled = false; input.focus(); }
         });
         const textInput = document.getElementById('chat-text');
         textInput.addEventListener('input', () => {
@@ -525,25 +729,24 @@
         });
         document.querySelector('[data-chat-image]').addEventListener('change', async (event) => {
             const file = event.target.files?.[0]; if (!file) return;
-            try { if (await initialized) await uploadMedia('image', file); } catch (error) { showError(error); }
+            try { if (await ready()) await uploadMedia('image', file); } catch (error) { showError(error); }
             finally { event.target.value = ''; }
         });
         document.querySelector('[data-record-voice]').addEventListener('click', async (event) => {
             const button = event.currentTarget;
             try {
                 if (recorder?.state === 'recording') { recorder.stop(); button.disabled = true; }
-                else { button.disabled = true; await startRecording(button); }
+                else { button.disabled = true; if (!await ready()) { button.disabled = false; return; } await startRecording(button); }
             } catch (error) { button.disabled = false; showError(error); microphoneStream?.getTracks().forEach((track) => track.stop()); microphoneStream = null; }
         });
         document.querySelector('[data-share-location]').addEventListener('click', () => {
             if (!navigator.geolocation) { showError(new Error('Trình duyệt không hỗ trợ vị trí.')); return; }
             navigator.geolocation.getCurrentPosition((position) => {
                 if (!confirm('Chia sẻ vị trí hiện tại trong cuộc trò chuyện này? Người kia sẽ thấy điểm trên bản đồ.')) return;
-                const payload = {matchId, location: {clientMessageId: crypto.randomUUID(), latitude: position.coords.latitude,
+                const payload = {matchId, location: {clientMessageId: App.requestId(), latitude: position.coords.latitude,
                     longitude: position.coords.longitude, label: 'Vị trí được chia sẻ'}};
-                if (client?.connected) client.publish({destination: '/app/chat.location', body: JSON.stringify(payload)});
-                else App.api(`/api/messages/${matchId}/location`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload.location)})
-                    .then(appendMessage).catch(showError);
+                App.api(`/api/messages/${matchId}/location`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload.location)})
+                    .then((message) => appendMessage(message)).catch(showError);
             }, (error) => showError(new Error(error.code === 1 ? 'Bạn chưa cấp quyền vị trí.' : 'Không lấy được vị trí.')),
             {enableHighAccuracy: false, timeout: 10000, maximumAge: 60000});
         });
@@ -553,9 +756,18 @@
             catch (error) { showError(error); }
         });
         window.addEventListener('pagehide', () => {
-            clearTimeout(typingTimer); clearTimeout(recordingTimeout); discardRecording = true;
+            pageSuspended = true; recordingEpoch++;
+            clearSearch();
+            clearTimeout(typingTimer); clearTimeout(recordingTimeout); typingSent = false;
             if (recorder?.state === 'recording') recorder.stop();
             microphoneStream?.getTracks().forEach((track) => track.stop());
+            microphoneStream = null;
+        });
+        window.addEventListener('pageshow', (event) => {
+            if (!event.persisted) return;
+            pageSuspended = false;
+            if (document.querySelector('[data-chat-search-form]') && document.getElementById('chat-search').value.trim().length >= 2) runSearch();
+            if (document.querySelector('[data-icebreakers]')?.open && !icebreakersLoaded) loadIcebreakers();
         });
     });
 })();

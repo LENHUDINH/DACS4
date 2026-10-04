@@ -4,6 +4,9 @@ import com.datingapp.dto.chat.ChatHistoryResponse;
 import com.datingapp.dto.chat.ChatMessageResponse;
 import com.datingapp.dto.chat.ChatSendRequest;
 import com.datingapp.dto.chat.ChatLocationRequest;
+import com.datingapp.dto.chat.ChatSearchResponse;
+import com.datingapp.dto.chat.ChatContextResponse;
+import com.datingapp.dto.chat.ChatIcebreakersResponse;
 import com.datingapp.dto.chat.ReactionRequest;
 import com.datingapp.security.DatingUserPrincipal;
 import com.datingapp.service.ChatService;
@@ -57,6 +60,26 @@ public class ChatController {
                                         @RequestBody ChatSendRequest request) {
         ChatSendRequest normalized = new ChatSendRequest(matchId, request.clientMessageId(), request.content(), request.replyToId());
         return chatService.sendText(principal, normalized);
+    }
+
+    @GetMapping("/{matchId}/search")
+    public ChatSearchResponse search(@AuthenticationPrincipal DatingUserPrincipal principal,
+                                     @PathVariable Long matchId, @RequestParam String q,
+                                     @RequestParam(defaultValue = "0") int page,
+                                     @RequestParam(defaultValue = "12") int size) {
+        return chatService.search(principal, matchId, q, page, size);
+    }
+
+    @GetMapping("/{matchId}/{messageId}/context")
+    public ChatContextResponse context(@AuthenticationPrincipal DatingUserPrincipal principal,
+                                       @PathVariable Long matchId, @PathVariable Long messageId) {
+        return chatService.context(principal, matchId, messageId);
+    }
+
+    @GetMapping("/{matchId}/icebreakers")
+    public ChatIcebreakersResponse icebreakers(@AuthenticationPrincipal DatingUserPrincipal principal,
+                                              @PathVariable Long matchId) {
+        return chatService.icebreakers(principal, matchId);
     }
 
     @GetMapping("/{matchId}/pinned")

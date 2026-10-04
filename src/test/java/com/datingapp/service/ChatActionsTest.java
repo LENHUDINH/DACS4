@@ -138,6 +138,22 @@ class ChatActionsTest {
         verifyNoInteractions(messages);
     }
 
+    @Test void pinnedMessagesLoadReactionsInOneBatch() throws Exception {
+        Message other = id(new Message(match, two, UUID.randomUUID(), MessageType.TEXT, "Chào bạn"), 21L);
+        when(policy.requireActiveMatch(10L, 1L)).thenReturn(match);
+        when(messages.findByMatch_IdAndPinnedTrueAndRecalledAtIsNullOrderByIdDesc(10L))
+                .thenReturn(List.of(other, message));
+        when(reactions.findByMessage_IdIn(List.of(21L, 20L)))
+                .thenReturn(List.of(new MessageReaction(message, two, "❤️")));
+
+        var result = service.pinned(viewer, 10L);
+
+        assertThat(result).extracting(response -> response.id()).containsExactly(21L, 20L);
+        assertThat(result.getFirst().reactions()).isEmpty();
+        assertThat(result.getLast().reactions()).hasSize(1);
+        verify(reactions, times(1)).findByMessage_IdIn(any());
+    }
+
     private static <T> T id(T entity, Long id) throws Exception {
         var field = entity.getClass().getDeclaredField("id"); field.setAccessible(true); field.set(entity, id); return entity;
     }

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: publicHead('Một lời chào. Một khởi đầu mới.')}"></head>
+<body class="public-page landing-page">
+<div class="public-atmosphere" aria-hidden="true"></div>
+<a class="skip-link" href="#main-content">Đi đến nội dung</a>
+<header class="landing-header">
+    <div class="landing-container landing-nav">
+        <a class="navbar-brand fw-bold public-brand" href="/" aria-label="Hẹn Gặp — Giới thiệu"><span class="brand-heart" aria-hidden="true">♥</span> Hẹn Gặp</a>
+        <nav class="landing-desktop-nav" aria-label="Điều hướng chính">
+            <a href="#gioi-thieu">Giới thiệu</a><a href="#tinh-nang">Tính năng</a><a href="#trai-nghiem">Trải nghiệm</a><a href="#faq">FAQ</a>
+        </nav>
+        <div class="landing-nav-actions"><button class="theme-toggle" type="button" data-theme-toggle aria-label="Chuyển giao diện sáng/tối">☾</button><button class="effects-toggle" type="button" data-effects-toggle aria-label="Tắt hiệu ứng trái tim" aria-pressed="true" title="Tắt hiệu ứng trái tim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 5.5a5 5 0 0 0-7 0L12 7l-1.5-1.5a5 5 0 0 0-7 7L12 21l8.5-8.5a5 5 0 0 0 0-7Z"/></svg></button><a class="landing-login" href="/login">Đăng nhập</a><a class="btn btn-rose" href="/register">Đăng ký <span aria-hidden="true">↗</span></a></div>
+        <details class="landing-mobile-menu"><summary>Menu <span aria-hidden="true">⌄</span></summary><nav aria-label="Điều hướng trên điện thoại"><a href="#gioi-thieu">Giới thiệu</a><a href="#tinh-nang">Tính năng</a><a href="#trai-nghiem">Trải nghiệm</a><a href="#faq">FAQ</a><a href="/login">Đăng nhập</a><a href="/register">Đăng ký</a></nav></details>
+    </div>
+</header>
+<main id="main-content">
+    <section class="landing-hero landing-container" id="gioi-thieu" aria-labelledby="landing-title">
+        <div class="landing-hero-copy" data-reveal-group>
+            <p class="eyebrow"><span aria-hidden="true">✧</span> Những cuộc gặp, theo cách của bạn</p>
+            <h1 id="landing-title">Một lời chào.<br>Một <em>khởi đầu mới.</em></h1>
+            <p class="landing-lead">Có thể câu chuyện đẹp tiếp theo chỉ cách bạn một lời chào. Khám phá người cùng sở thích, trò chuyện thật tự nhiên và kết nối khi cả hai sẵn sàng.</p>
+            <div class="hero-actions"><a class="btn btn-rose btn-lg" href="/register">Bắt đầu kết nối <span aria-hidden="true">↗</span></a><a class="btn btn-outline-secondary btn-lg" href="#trai-nghiem">Khám phá trải nghiệm <span aria-hidden="true">↓</span></a></div>
+            <p class="landing-small-note"><span aria-hidden="true">♡</span> Dành cho người từ 18 tuổi. Bạn chọn nhịp của mình.</p>
+        </div>
+        <div class="landing-hero-art" data-reveal-group data-connection-scene aria-hidden="true">
+            <div class="landing-art-halo"></div>
+            <svg class="landing-connection-line" viewBox="0 0 540 510" fill="none"><path d="M125 150C440 30 460 380 185 405C15 420 40 255 360 230" stroke="currentColor" stroke-dasharray="4 8"/><circle cx="430" cy="190" r="5" fill="currentColor"/><circle cx="86" cy="339" r="4" fill="currentColor"/></svg>
+            <div class="landing-art-card art-card-back" data-scene-depth=".6"><div class="landing-portrait portrait-mint"><svg viewBox="0 0 240 240"><circle cx="165" cy="66" r="35" fill="#f4dfb9"/><path d="M0 198Q60 117 126 180T240 167V240H0" fill="#92ab99"/><path d="M38 240Q41 153 118 153T205 240" fill="#617f74"/><path d="M78 109Q68 49 118 49T159 113L153 169H80Z" fill="#514344"/><ellipse cx="119" cy="107" rx="34" ry="42" fill="#e9b897"/><path d="M85 91Q104 85 118 64Q124 87 153 94V80Q146 52 119 52Q82 52 85 91" fill="#514344"/><path d="M106 125Q119 135 131 125" fill="none" stroke="#aa7164" stroke-width="3" stroke-linecap="round"/></svg></div><p>Mai, 25 <span>Hồ sơ minh họa</span></p><div class="landing-art-tags"><span>Cà phê</span><span>Nhiếp ảnh</span></div></div>
+            <div class="landing-art-card art-card-front" data-scene-depth="1"><div class="landing-portrait portrait-peach"><svg viewBox="0 0 240 240"><circle cx="180" cy="58" r="32" fill="#fff0c9"/><path d="M0 193Q65 136 126 181T240 162V240H0" fill="#d49b91"/><path d="M35 240Q42 150 118 150T207 240" fill="#a56673"/><path d="M88 125Q66 68 97 51Q143 31 160 86L150 126Z" fill="#3f3939"/><ellipse cx="121" cy="101" rx="34" ry="43" fill="#e2ac87"/><path d="M85 91Q113 93 137 63L157 89Q160 47 121 47Q83 48 85 91" fill="#3f3939"/><path d="M109 122Q121 132 133 122" fill="none" stroke="#a96959" stroke-width="3" stroke-linecap="round"/></svg></div><p>An, 27 <span>Hồ sơ minh họa</span></p><div class="landing-art-tags"><span>Đọc sách</span><span>Du lịch</span></div></div>
+            <div class="landing-art-chat" data-scene-depth="1.2"><span class="landing-chat-heart">♡</span><span>“Bạn cũng thích những<br>quán cà phê yên tĩnh à?”</span><span class="landing-chat-tick">✓✓</span></div>
+            <div class="landing-art-match" data-scene-depth=".4"><span>♥</span> Một điểm chung. Một lời mở đầu.</div>
+            <span class="landing-art-spark spark-one">✦</span><span class="landing-art-spark spark-two">✧</span>
+        </div>
+    </section>
+
+    <section class="landing-journey landing-container" aria-labelledby="journey-title">
+        <div class="landing-section-heading" data-reveal><p class="eyebrow">Không cần vội vàng</p><h2 id="journey-title">Từ một hồ sơ.<br>Đến một cuộc trò chuyện.</h2><p>Bốn bước nhỏ, để người mới hiểu bạn hơn một chút.</p></div>
+        <ol class="landing-journey-grid" data-reveal-group>
+            <li class="landing-journey-card" data-reveal><span class="journey-number">01</span><h3>Là chính bạn</h3><p>Thêm ảnh, vài dòng giới thiệu và những điều bạn thích.</p><span class="journey-glyph" aria-hidden="true">✧</span></li>
+            <li class="landing-journey-card" data-reveal><span class="journey-number">02</span><h3>Khám phá</h3><p>Gặp những hồ sơ phù hợp với tiêu chí tìm kiếm của bạn.</p><span class="journey-glyph" aria-hidden="true">↗</span></li>
+            <li class="landing-journey-card" data-reveal><span class="journey-number">03</span><h3>Cùng kết nối</h3><p>Khi cả hai cùng thích nhau, cuộc trò chuyện có thể bắt đầu.</p><span class="journey-glyph" aria-hidden="true">♡</span></li>
+            <li class="landing-journey-card" data-reveal><span class="journey-number">04</span><h3>Nói lời chào</h3><p>Nhắn tin, gửi giọng nói hoặc gọi khi cả hai thấy thoải mái.</p><span class="journey-glyph" aria-hidden="true">❞</span></li>
+        </ol>
+    </section>
+
+    <section class="landing-features landing-container" id="tinh-nang" aria-labelledby="features-title">
+        <div class="landing-section-heading" data-reveal><p class="eyebrow">Đủ gần để bắt đầu</p><h2 id="features-title">Một nơi để gặp.<br>Nhiều cách để hiểu nhau.</h2><p>Những tính năng có sẵn trong Hẹn Gặp, cùng một trải nghiệm nhẹ nhàng.</p></div>
+        <div class="landing-feature-grid" data-reveal-group>
+            <article class="landing-feature landing-feature-wide" data-reveal><span class="feature-symbol" aria-hidden="true">✧</span><h3>Khám phá &amp; ghép đôi</h3><p>Tìm theo tiêu chí của bạn, xem sở thích và chọn kết nối. Hoặc thử ghép ngẫu nhiên để có một cuộc gặp bất ngờ.</p><div class="feature-interest-cloud" aria-hidden="true"><span>Đọc sách</span><span>Cà phê</span><span>Âm nhạc</span><span>Du lịch</span><span>Nhiếp ảnh</span></div></article>
+            <article class="landing-feature" data-reveal><span class="feature-symbol" aria-hidden="true">❞</span><h3>Chat theo cách của bạn</h3><p>Trò chuyện trực tiếp, gửi ảnh và tin nhắn thoại. Một lời chào nhỏ cũng có thể mở ra nhiều điều.</p><div class="feature-voice" aria-hidden="true"><span>▶</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span>Giọng nói của bạn</span></div></article>
+            <article class="landing-feature" data-reveal><span class="feature-symbol" aria-hidden="true">↗</span><h3>Thoại &amp; video</h3><p>Gọi ngay từ cuộc trò chuyện khi cả hai sẵn sàng. Trình duyệt sẽ hỏi quyền microphone hoặc camera của bạn.</p><span class="feature-caption">Kết nối cần internet ổn định.</span></article>
+            <article class="landing-feature landing-feature-wide privacy-feature" data-reveal><div><span class="feature-symbol" aria-hidden="true">♡</span><h3>Thoải mái, có quyền lựa chọn</h3><p>Kiểm soát hồ sơ và tiêu chí tìm kiếm. Chặn hoặc báo cáo khi một cuộc trò chuyện khiến bạn không thoải mái.</p></div><div class="privacy-seal" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M24 4 8 10v13c0 10 16 21 16 21s16-11 16-21V10Z"/><path d="m16 24 6 6 11-13"/></svg><span>Theo nhịp của bạn</span></div></article>
+        </div>
+    </section>
+
+    <section class="landing-demo-section" id="trai-nghiem" aria-labelledby="demo-title">
+        <div class="landing-container landing-demo-layout">
+            <div class="landing-demo-copy" data-reveal><p class="eyebrow">Trải nghiệm minh họa</p><h2 id="demo-title">Thử một lời chào.<br>Cảm nhận một kết nối.</h2><p>Chọn thích hoặc bỏ qua một hồ sơ, rồi thử mở lời trong khung chat. Những nhân vật dưới đây đều là hư cấu.</p><p class="demo-disclaimer">Đây là <strong>bản minh họa</strong>. Không gửi tin đến người thật, không lưu hồ sơ và không tạo kết nối trong tài khoản.</p><a class="btn btn-outline-secondary" href="/register">Tạo câu chuyện của bạn <span aria-hidden="true">↗</span></a></div>
+            <div class="landing-demo" data-landing-demo>
+                <div class="demo-heading"><span class="demo-label">Bản minh họa</span><span class="demo-counter" data-demo-counter>1 / 3</span></div>
+                <div class="demo-deck" data-demo-deck>
+                    <article class="demo-profile" data-demo-profile tabindex="0" aria-label="Hồ sơ minh họa. Dùng nút Thích hoặc Bỏ qua; phím mũi tên trái và phải cũng hoạt động.">
+                        <div class="demo-portrait portrait-mint" data-demo-portrait><span class="demo-avatar" aria-hidden="true">M</span><div class="demo-portrait-sun" aria-hidden="true"></div><div class="demo-portrait-hill" aria-hidden="true"></div><span class="demo-portrait-caption">MỘT NGƯỜI. MỘT CÂU CHUYỆN.</span></div>
+                        <div class="demo-profile-info"><h3 data-demo-name>Mai, 25</h3><p data-demo-bio>Thích cà phê chậm, những bức ảnh film và đi dạo lúc chiều muộn.</p><div class="demo-interests" data-demo-interests><span>Cà phê</span><span>Nhiếp ảnh</span><span>Đi dạo</span></div></div>
+                    </article>
+                    <div class="demo-actions"><button class="btn btn-outline-secondary" type="button" data-demo-pass disabled><span aria-hidden="true">×</span> Bỏ qua</button><button class="btn btn-rose" type="button" data-demo-like disabled><span aria-hidden="true">♥</span> Thích</button></div>
+                    <p class="demo-hint">Vuốt ngang, dùng bàn phím hoặc chọn nút bên dưới.</p>
+                </div>
+                <section class="demo-chat" data-demo-chat hidden aria-labelledby="demo-chat-title">
+                    <div class="demo-match-banner"><span aria-hidden="true">♡</span><div><h3 id="demo-chat-title" tabindex="-1">Một lời chào đang chờ bạn.</h3><p>Kết nối trong bản minh họa</p></div></div>
+                    <div class="demo-chat-messages" data-demo-messages aria-live="polite" aria-relevant="additions"><p class="demo-message">Chào bạn! Hôm nay có điều gì làm bạn vui không?</p></div>
+                    <form class="demo-chat-form" data-demo-form><label class="visually-hidden" for="demo-message">Tin nhắn minh họa</label><input class="form-control" id="demo-message" name="demoMessage" maxlength="200" autocomplete="off" placeholder="Thử một lời mở đầu…" required><button class="btn btn-rose" type="submit" aria-label="Gửi tin nhắn trong bản minh họa">↗</button></form>
+                    <button class="demo-text-button" type="button" data-demo-next>Xem hồ sơ tiếp theo <span aria-hidden="true">→</span></button>
+                </section>
+                <div class="demo-finish" data-demo-finish hidden><span class="demo-finish-heart" aria-hidden="true">♡</span><h3>Bạn đã thử một khởi đầu.</h3><p>Đến lượt câu chuyện của bạn?</p><a class="btn btn-rose" href="/register">Bắt đầu kết nối</a></div>
+                <div class="demo-bottom"><p class="demo-status" data-demo-status role="status">Nhân vật hư cấu · Chỉ trên trình duyệt này</p><button class="demo-text-button" type="button" data-demo-reset disabled>Thử lại</button></div>
+                <noscript><p class="demo-no-script">Bật JavaScript để dùng bản minh họa tương tác. Bạn vẫn có thể đọc giới thiệu và <a href="/register">tạo tài khoản</a>.</p></noscript>
+            </div>
+        </div>
+    </section>
+
+    <section class="landing-faq landing-container" id="faq" aria-labelledby="faq-title">
+        <div class="landing-section-heading" data-reveal><p class="eyebrow">Một vài điều bạn muốn biết</p><h2 id="faq-title">Bắt đầu với<br>một chút rõ ràng.</h2></div>
+        <div class="landing-faq-list" data-reveal-group>
+            <details><summary>Hẹn Gặp dành cho ai?</summary><p>Hẹn Gặp dành cho người từ 18 tuổi muốn tìm hiểu và kết nối với người mới. Hãy sử dụng thông tin trung thực và tôn trọng lựa chọn của nhau.</p></details>
+            <details><summary>Khi nào tôi có thể trò chuyện?</summary><p>Khi hai người cùng thích nhau hoặc được ghép đôi, bạn có thể mở cuộc trò chuyện từ mục Kết nối. Bạn quyết định khi nào muốn gửi lời chào.</p></details>
+            <details><summary>Demo có gửi tin nhắn thật không?</summary><p>Không. Hồ sơ và hội thoại tại phần Trải nghiệm minh họa là hư cấu và chỉ chạy trong trình duyệt. Để kết nối với người dùng thật, hãy tạo tài khoản và hoàn thiện hồ sơ.</p></details>
+            <details><summary>Tôi có phải bật camera hoặc microphone?</summary><p>Chỉ khi bạn muốn gọi hoặc gửi tin nhắn thoại. Trình duyệt sẽ hỏi quyền truy cập; bạn có thể từ chối và tiếp tục dùng chat văn bản.</p></details>
+            <details><summary>Nếu tôi gặp một cuộc trò chuyện không thoải mái?</summary><p>Bạn có thể chặn, báo cáo hoặc kết thúc kết nối trong app. Tránh chia sẻ thông tin nhạy cảm và chọn nơi công cộng nếu quyết định gặp ngoài đời.</p></details>
+        </div>
+    </section>
+
+    <section class="landing-final-cta landing-container" data-reveal aria-labelledby="cta-title"><span aria-hidden="true">♡</span><p class="eyebrow">Câu chuyện tiếp theo</p><h2 id="cta-title">Có thể bắt đầu<br>bằng một lời chào.</h2><a class="btn btn-rose btn-lg" href="/register">Tạo tài khoản <span aria-hidden="true">↗</span></a><p>Đã có tài khoản? <a href="/login">Gặp lại mọi người</a></p></section>
+</main>
+<footer class="landing-footer landing-container"><a class="navbar-brand fw-bold" href="/">Hẹn Gặp <span class="footer-heart" aria-hidden="true">♡</span></a><p>Gặp gỡ. Trò chuyện. Kết nối.<br><span>Dành cho người dùng từ 18 tuổi.</span></p><nav aria-label="Liên kết cuối trang"><a href="#faq">FAQ</a><a href="/login">Đăng nhập</a><a href="/register">Đăng ký</a></nav></footer>
+<script src="/js/landing.js?v=20261004-public" defer></script>
+</body>
+</html>

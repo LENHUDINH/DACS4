@@ -9,10 +9,30 @@ function notificationText(item) {
     }
 }
 
-async function renderNotifications() {
+let notificationRefresh = null;
+let notificationDirty = false;
+
+// Coalesce bursts of incoming messages into at most one active list request.
+function renderNotifications() {
+    notificationDirty = true;
+    if (notificationRefresh) return notificationRefresh;
+    notificationRefresh = (async () => {
+        do {
+            notificationDirty = false;
+            await loadNotifications();
+        } while (notificationDirty);
+    })().finally(() => { notificationRefresh = null; });
+    return notificationRefresh;
+}
+
+async function loadNotifications() {
     const root = document.querySelector('[data-notification-list]');
+    root.setAttribute('aria-busy', 'true');
     try {
-        const page = await App.api('/api/notifications?size=50'); root.setAttribute('aria-busy', 'false'); root.replaceChildren();
+        const page = await App.api('/api/notifications?size=50');
+        if (notificationDirty) return;
+        App.clearProblem(document.querySelector('[data-page-error]'));
+        root.replaceChildren();
         document.querySelectorAll('[data-unread-count]').forEach((badge) => { badge.textContent = page.unreadCount; badge.hidden = !page.unreadCount; });
         if (!page.items.length) { root.append(App.node('div', 'Bạn chưa có thông báo.', 'empty-state')); return; }
         page.items.forEach((item) => {
@@ -26,19 +46,25 @@ async function renderNotifications() {
             if (target) { const open = App.node('a', item.callId ? 'Mở cuộc gọi' : 'Mở kết nối', 'btn btn-sm btn-outline-danger'); open.href = target; actions.append(open); }
             if (!item.readAt) {
                 const read = App.node('button', 'Đánh dấu đã đọc', 'btn btn-sm btn-outline-secondary'); read.type = 'button';
-                read.addEventListener('click', async () => { try { await App.api(`/api/notifications/${item.id}/read`, {method: 'POST'}); await renderNotifications(); } catch (error) { App.renderProblem(document.querySelector('[data-page-error]'), error); } });
+                read.addEventListener('click', async () => {
+                    if (read.disabled) return;
+                    read.disabled = true;
+                    try { await App.api(`/api/notifications/${item.id}/read`, {method: 'POST'}); await renderNotifications(); }
+                    catch (error) { App.renderProblem(document.querySelector('[data-page-error]'), error); }
+                    finally { read.disabled = false; }
+                });
                 actions.append(read);
             }
             body.append(content, actions); card.append(body); root.append(card);
         });
-    } catch (error) { root.setAttribute('aria-busy', 'false'); root.replaceChildren(); App.renderProblem(document.querySelector('[data-page-error]'), error); }
+    } catch (error) { App.renderProblem(document.querySelector('[data-page-error]'), error); }
+    finally { root.setAttribute('aria-busy', 'false'); }
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
-    await renderNotifications();
-    try {
-        const client = await App.connectRealtime();
-        App.subscribe('/user/queue/notifications', () => renderNotifications());
-        window.addEventListener('pagehide', () => client.deactivate());
-    } catch (_) { /* Reopen the page to recover notifications through HTTP. */ }
+document.addEventListener('DOMContentLoaded', () => {
+    App.subscribe('/user/queue/notifications', () => renderNotifications());
+    document.addEventListener('app:realtime-ready', () => renderNotifications());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) renderNotifications(); });
+    renderNotifications();
+    App.connectRealtime().catch(() => {});
 });

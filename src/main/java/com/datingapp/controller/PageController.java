@@ -4,6 +4,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.ui.Model;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
 
 @Controller
 public class PageController {
@@ -18,9 +20,21 @@ public class PageController {
         return "register";
     }
 
-    @GetMapping({"/", "/home"})
+    @GetMapping("/")
+    public String landing(Authentication authentication) {
+        return authentication != null && authentication.isAuthenticated()
+                && !(authentication instanceof AnonymousAuthenticationToken)
+                ? "redirect:/home" : "landing";
+    }
+
+    @GetMapping("/home")
     public String home() {
         return "home";
+    }
+
+    @GetMapping("/onboarding")
+    public String onboarding() {
+        return "onboarding";
     }
 
     @GetMapping("/profile")

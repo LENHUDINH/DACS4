@@ -93,7 +93,7 @@ public class SecurityConfig {
                         .csrfTokenRepository(csrfTokenRepository)
                         .csrfTokenRequestHandler(csrfRequestHandler))
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/login", "/register", "/api/auth/register", "/api/auth/csrf",
+                        .requestMatchers("/", "/login", "/register", "/api/auth/register", "/api/auth/csrf",
                                 "/api/auth/forgot-password", "/api/auth/reset-password", "/api/auth/verify-email",
                                 "/verify-email", "/reset-password", "/forgot-password",
                                 "/css/**", "/js/**", "/images/**", "/vendor/**", "/favicon.ico", "/error")

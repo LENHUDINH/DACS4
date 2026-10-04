@@ -2,6 +2,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     const summary = document.querySelector('[data-home-profile]');
     const checks = document.querySelector('[data-profile-checklist]');
     let profile = null;
+    App.api('/api/onboarding/me').then((state) => {
+        const banner = document.querySelector('[data-onboarding-resume]');
+        if (banner && !state.completed) {
+            banner.hidden = false;
+            document.querySelector('[data-onboarding-summary]').textContent = `Tiếp tục ở bước ${state.currentStep}/4. Các thông tin đã lưu được giữ lại.`;
+        }
+    }).catch(() => { /* The existing profile checklist remains available when progress cannot load. */ });
     try { profile = await App.api('/api/profile/me'); }
     catch (error) { if (error.status !== 404) App.renderProblem(document.querySelector('[data-page-error]'), error); }
     const steps = [
@@ -24,7 +31,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             const link = document.querySelector('[data-home-profile-link]');
             link.href = '/profile'; link.textContent = 'Xem hồ sơ của bạn →';
         }
-    } else summary.textContent = 'Thêm thông tin và một bức ảnh để mọi người có thể tìm thấy bạn.';
+    } else {
+        summary.textContent = 'Thêm thông tin và một bức ảnh để mọi người có thể tìm thấy bạn.';
+        const link = document.querySelector('[data-home-profile-link]');
+        link.href = '/onboarding'; link.textContent = 'Bắt đầu tạo hồ sơ →';
+    }
     App.api('/api/matches').then((matches) => {
         document.querySelector('[data-home-matches]').textContent = `${matches.length} kết nối của bạn →`;
     }).catch(() => {});

@@ -1,4 +1,6 @@
 document.addEventListener('DOMContentLoaded', async () => {
+    const questions = document.querySelector('[data-profile-questions]');
+    ProfileQuestions.load(questions, '/api/profile/me/questions');
     try {
         const profile = await App.api('/api/profile/me');
         document.querySelector('[data-avatar-carousel]').replaceChildren(

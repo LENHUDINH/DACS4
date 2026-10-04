@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Chỉnh sửa hồ sơ')}"></head>
+<head th:replace="~{fragments/layout :: appHead('Chỉnh sửa hồ sơ')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navigation}"></nav>
 <main class="container app-main" style="max-width: 900px">
@@ -19,8 +19,9 @@
         <div class="col-12"><div class="d-flex flex-wrap gap-2 align-items-center"><button class="btn btn-outline-secondary" type="button" data-use-location>Chọn vị trí gần đây</button><button class="btn btn-link text-secondary" type="button" data-clear-location>Xóa tọa độ đã lưu</button><span class="small text-secondary" data-location-status>Chưa lưu tọa độ vị trí.</span></div><small class="form-text">Chỉ yêu cầu quyền vị trí sau khi bạn nhấn nút. Hãy dùng vị trí gần đúng của khu vực, không dùng địa chỉ nhà.</small></div>
         <div class="col-12"><h2 class="h6 mt-2">Sở thích</h2><div class="row row-cols-2 row-cols-md-3 g-2" data-interest-options></div></div>
     </div><button class="btn btn-rose mt-4" type="submit" data-save-profile>Lưu hồ sơ</button></div></form>
+    <section class="card app-card mt-4"><div class="card-body"><h2 class="h5">Câu hỏi cá tính</h2><p class="text-secondary">Một góc nhỏ về bạn: chọn tối đa 3 câu hỏi, mỗi câu trả lời tối đa 180 ký tự. Lưu thông tin cơ bản phía trên trước khi thêm câu hỏi.</p><form data-question-form><div data-question-editor="edit"></div><button class="btn btn-rose mt-3" type="submit" data-save-questions disabled>Lưu câu trả lời</button><button class="btn btn-outline-secondary mt-3 d-none" type="button" data-retry-questions>Thử tải lại câu hỏi</button><p class="small mt-3 mb-0" data-question-status role="status"></p></form></div></section>
     <section class="card app-card mt-4"><div class="card-body"><h2 class="h5">Ảnh hồ sơ</h2><p class="text-secondary">Tối đa 6 ảnh JPEG, PNG hoặc GIF.</p><form class="d-flex flex-wrap gap-2" data-upload-image><input class="form-control" type="file" name="file" accept="image/jpeg,image/png,image/gif" required><button class="btn btn-outline-danger">Tải ảnh</button></form><div class="row g-3 mt-2" data-edit-images></div></div></section>
 </main>
-<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js"></script><script src="/js/profile-edit.js"></script>
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js?v=20261004-expressive"></script><script src="/js/profile-questions.js?v=20261004-resume"></script><script src="/js/profile-edit.js?v=20261004-resume"></script>
 </body>
 </html>

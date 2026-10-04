@@ -1,4 +1,17 @@
 let savedCoordinates = null;
+let questionEditor = null;
+
+async function loadProfileQuestions() {
+    const save = document.querySelector('[data-save-questions]'), retry = document.querySelector('[data-retry-questions]');
+    const status = document.querySelector('[data-question-status]');
+    save.disabled = true; retry.disabled = true; status.textContent = 'Đang tải câu hỏi…';
+    try {
+        const [catalog, answers] = await Promise.all([App.api('/api/profile/questions'), App.api('/api/profile/me/questions')]);
+        questionEditor = ProfileQuestions.editor(document.querySelector('[data-question-editor]'), catalog, answers);
+        save.disabled = false; retry.classList.add('d-none'); status.textContent = '';
+    } catch (error) { status.textContent = error.message; retry.classList.remove('d-none'); }
+    finally { retry.disabled = false; }
+}
 
 function showEditMessage(selector, message) {
     const element = document.querySelector(selector);
@@ -51,6 +64,23 @@ async function reloadProfile() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+    document.querySelector('[data-retry-questions]').addEventListener('click', loadProfileQuestions);
+    document.querySelector('[data-question-form]').addEventListener('submit', async event => {
+        event.preventDefault();
+        const button = document.querySelector('[data-save-questions]');
+        if (!questionEditor || button.disabled) return;
+        button.disabled = true;
+        const status = document.querySelector('[data-question-status]'); status.textContent = 'Đang lưu…';
+        try {
+            const answers = questionEditor.read();
+            questionEditor.setDisabled(true);
+            await App.api('/api/profile/me/questions', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({answers})});
+            status.textContent = 'Đã lưu câu trả lời cá tính.';
+            App.toast('Đã lưu câu trả lời.', 'success');
+        } catch (error) { status.textContent = error.message; }
+        finally { questionEditor.setDisabled(false); button.disabled = false; }
+    });
+    loadProfileQuestions();
     try {
         let profile = null;
         try { profile = await App.api('/api/profile/me'); } catch (error) { if (error.status !== 404) throw error; }

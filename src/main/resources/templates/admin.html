@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Kiểm duyệt')}"></head>
+<head th:replace="~{fragments/layout :: appHead('Kiểm duyệt')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navigation}"></nav>
 <main class="container app-main" style="max-width: 1000px">
@@ -41,7 +41,7 @@
         </section>
 
         <section class="tab-pane fade" id="admin-messages" role="tabpanel" aria-label="Tin nhắn nhạy cảm">
-            <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <p class="small text-secondary mb-0">Tin nhắn bị lọc từ khoá hoặc chứa liên kết/số điện thoại.</p>
                 <button class="btn btn-sm btn-outline-secondary" type="button" data-message-reload>Tải lại</button>
             </div>
@@ -49,6 +49,6 @@
         </section>
     </div>
 </main>
-<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js"></script><script src="/js/admin.js"></script>
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js?v=20261004-expressive"></script><script src="/js/admin.js"></script>
 </body>
 </html>

@@ -59,12 +59,14 @@ public class ProfileImageService {
     @Transactional(rollbackFor = Exception.class)
     public ProfileImageResponse upload(DatingUserPrincipal principal, MultipartFile file) {
         Long userId = principal.getUserId();
+        lockOwner(userId);
         Profile profile = profileRepository.findByUserId(userId)
                 .orElseThrow(() -> new BadRequestException("Hãy tạo hồ sơ trước khi tải ảnh."));
         List<ProfileImage> existing = imageRepository.findByProfile_UserIdOrderBySortOrderAsc(userId);
         if (existing.size() >= MAX_PROFILE_IMAGES) {
             throw new BadRequestException("Mỗi hồ sơ chỉ được tối đa 6 ảnh.");
         }
+        compactSortOrder(existing);
 
         StoredUpload upload = storageService.storeProfileImage(userId, file);
         try {
@@ -90,11 +92,13 @@ public class ProfileImageService {
 
     @Transactional(rollbackFor = Exception.class)
     public void delete(DatingUserPrincipal principal, Long imageId) {
+        lockOwner(principal.getUserId());
         ProfileImage image = imageRepository.findByIdAndProfile_UserId(imageId, principal.getUserId())
                 .orElseThrow(() -> new NotFoundException("Ảnh không tồn tại."));
         MediaFile mediaFile = image.getMediaFile();
         imageRepository.delete(image);
         imageRepository.flush();
+        compactSortOrder(imageRepository.findByProfile_UserIdOrderBySortOrderAsc(principal.getUserId()));
         mediaFile.setState(MediaState.DELETING);
         mediaRepository.delete(mediaFile);
         mediaRepository.flush();
@@ -103,7 +107,9 @@ public class ProfileImageService {
 
     @Transactional(rollbackFor = Exception.class)
     public ProfileImageResponse setAvatar(DatingUserPrincipal principal, Long imageId) {
+        lockOwner(principal.getUserId());
         List<ProfileImage> images = imageRepository.findByProfile_UserIdOrderBySortOrderAsc(principal.getUserId());
+        compactSortOrder(images);
         ProfileImage selected = images.stream()
                 .filter(image -> image.getId().equals(imageId))
                 .findFirst()
@@ -121,6 +127,24 @@ public class ProfileImageService {
         selected.setSortOrder((short) 0);
         imageRepository.saveAndFlush(selected);
         return toResponse(selected);
+    }
+
+    private void lockOwner(Long userId) {
+        // Serialize photo mutations, including the count check, across requests.
+        userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new NotFoundException("Tài khoản không tồn tại."));
+    }
+
+    private void compactSortOrder(List<ProfileImage> images) {
+        for (short index = 0; index < images.size(); index++) {
+            ProfileImage image = images.get(index);
+            if (image.getSortOrder() != index) {
+                image.setSortOrder(index);
+                // Move in ascending order into vacant slots so the unique
+                // (user_id, sort_order) constraint remains valid at each flush.
+                imageRepository.saveAndFlush(image);
+            }
+        }
     }
 
     @Transactional(readOnly = true)

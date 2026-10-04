@@ -18,7 +18,7 @@ import java.util.Set;
 public class WebSocketAuthInterceptor implements ChannelInterceptor {
 
     private static final Set<String> ALLOWED_SUBSCRIPTIONS = Set.of(
-            "/user/queue/chat", "/user/queue/chat-seen", "/user/queue/chat-reaction", "/user/queue/typing",
+            "/user/queue/chat", "/user/queue/chat-seen", "/user/queue/chat-reaction", "/user/queue/chat-updated", "/user/queue/typing",
             "/user/queue/notifications", "/user/queue/matching", "/user/queue/matches", "/user/queue/presence",
             "/user/queue/calls", "/user/queue/errors");
     private static final Set<String> ALLOWED_SENDS = Set.of(

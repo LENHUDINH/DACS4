@@ -19,6 +19,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import jakarta.persistence.MapsId;
+import org.hibernate.annotations.BatchSize;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -95,10 +96,12 @@ public class Profile extends AuditedEntity {
     private Instant verifiedAt;
 
     @OneToMany(mappedBy = "profile", fetch = FetchType.LAZY, cascade = CascadeType.PERSIST)
+    @BatchSize(size = 50)
     @OrderBy("sortOrder ASC")
     private List<ProfileImage> images = new ArrayList<>();
 
     @ManyToMany(fetch = FetchType.LAZY)
+    @BatchSize(size = 50)
     @JoinTable(
             name = "user_interests",
             joinColumns = @JoinColumn(name = "user_id"),

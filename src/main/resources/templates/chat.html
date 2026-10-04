@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Trò chuyện')}"></head>
+<head th:replace="~{fragments/layout :: appHead('Trò chuyện')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navigation}"></nav>
 <main class="container app-main" th:attr="data-match-id=${matchId}">
@@ -11,13 +11,17 @@
             <div class="chat-header-actions"><div class="call-launcher" role="group" aria-label="Bắt đầu cuộc gọi"><button class="btn btn-sm" data-start-call="VOICE">Gọi thoại</button><button class="btn btn-sm" data-start-call="VIDEO">Gọi video</button></div><a class="btn btn-sm btn-outline-secondary" th:href="@{'/map/' + ${matchId}}">Bản đồ</a><button class="btn btn-sm btn-outline-secondary" data-unmatch>Hủy kết nối</button></div>
         </header>
         <div class="border-bottom p-2">
-            <label class="form-label small mb-1" for="chat-search">Tìm trong tin nhắn đã tải</label>
-            <input class="form-control form-control-sm" id="chat-search" type="search" maxlength="200" placeholder="Nhập từ khóa…">
-            <span class="small text-secondary" data-chat-search-count role="status"></span>
+            <form class="chat-search-form" data-chat-search-form role="search">
+                <label class="form-label small mb-1" for="chat-search">Tìm trong toàn bộ cuộc trò chuyện</label>
+                <div class="d-flex gap-2"><input class="form-control form-control-sm" id="chat-search" type="search" minlength="2" maxlength="120" placeholder="Từ 2 ký tự…" aria-controls="chat-search-results" autocomplete="off"><button class="btn btn-sm btn-outline-secondary" type="submit">Tìm</button><button class="btn btn-sm btn-link" type="button" data-chat-search-clear hidden>Đóng</button></div>
+            </form>
+            <span class="small text-secondary" data-chat-search-count role="status" aria-live="polite"></span>
+            <section class="chat-search-panel" id="chat-search-results" data-chat-search-panel hidden aria-label="Kết quả tìm tin nhắn" aria-busy="false"><div class="chat-search-results" data-chat-search-results></div><button class="btn btn-sm btn-outline-secondary mt-2" type="button" data-chat-search-more hidden>Xem thêm kết quả</button></section>
             <details class="mt-2" data-pinned-panel><summary>Tin nhắn đã ghim <span data-pinned-count>0</span></summary><div class="chat-pinned-list vstack gap-2 mt-2" data-pinned-list></div></details>
         </div>
         <div class="chat-messages" data-chat-messages aria-live="polite"><div class="text-center text-secondary">Đang tải tin nhắn…</div></div>
         <div class="border-top bg-white p-2">
+            <details class="chat-icebreakers mb-2" data-icebreakers><summary>Gợi ý mở lời <span data-shared-interest-count class="small text-secondary"></span></summary><p class="small text-secondary mt-2 mb-2" data-icebreakers-status>Chọn một câu để điền vào bản nháp. Bạn có thể sửa trước khi gửi.</p><div class="chat-icebreaker-list" data-icebreakers-list></div><button type="button" class="btn btn-sm btn-outline-secondary" data-icebreakers-retry hidden>Thử tải lại</button></details>
             <div class="chat-reply-draft d-none mb-2" data-reply-draft role="status"><span data-reply-label></span><button class="btn btn-sm btn-outline-secondary" type="button" data-reply-cancel aria-label="Hủy trả lời">Hủy trả lời</button></div>
             <form class="d-flex gap-2" data-chat-form><label class="visually-hidden" for="chat-text">Tin nhắn</label><input class="form-control" id="chat-text" maxlength="4000" placeholder="Viết tin nhắn…" autocomplete="off"><button class="btn btn-rose" type="submit">Gửi</button></form>
             <div class="d-flex flex-wrap gap-2 mt-2 align-items-center">
@@ -30,6 +34,6 @@
         </div>
     </section>
 </main>
-<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js"></script><script src="/js/chat.js"></script>
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js?v=20261004-expressive"></script><script src="/js/chat.js?v=20261004-search-intent"></script>
 </body>
 </html>

@@ -24,10 +24,12 @@ import signal
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
 import urllib.request
+import zipfile
 from datetime import datetime
 from pathlib import Path
 
@@ -38,12 +40,14 @@ SUPERVISOR_LOG = LOGS / 'serve-forever.log'
 TUNNEL_LOG = LOGS / 'tunnel-current.log'
 TUNNEL_PID_FILE = LOGS / 'tunnel.pid'
 APP_LOG = LOGS / 'app-current.log'
+RUNTIME = LOGS / 'runtime'
 JAR = ROOT / 'target/dating-app-0.0.1-SNAPSHOT.jar'
 BUNDLED_CLOUDFLARED = ROOT / '.tools/cloudflared'
 URL_PATTERN = re.compile(r'https://(?!api[.]|www[.]|developers[.])[a-z0-9][a-z0-9-]{9,}[.]trycloudflare[.]com')
 
 HEALTH_INTERVAL = 5          # seconds between local health checks
 UNHEALTHY_RESTARTS = 3       # consecutive failures before restarting the app
+STARTUP_GRACE_SECONDS = 60   # allow Hibernate/Tomcat to initialize on a busy machine
 DB_RETRY_SECONDS = 30        # backoff when the database is unreachable
 PUBLIC_CHECK_EVERY = 6       # check the public URL every N cycles (~30s)
 # Replacing the tunnel changes the public link, so be patient: roughly four minutes of
@@ -202,14 +206,82 @@ def read_tunnel_pid():
         return None
 
 
+def snapshot_jar():
+    """Publish a validated, private copy; Maven may replace target while Java runs."""
+    RUNTIME.mkdir(parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with JAR.open('rb') as source, tempfile.NamedTemporaryFile(
+                prefix='app-', suffix='.jar.tmp', dir=RUNTIME, delete=False) as copied:
+            temporary = Path(copied.name)
+            before = os.fstat(source.fileno())
+            shutil.copyfileobj(source, copied, length=1024 * 1024)
+            copied.flush()
+            os.fsync(copied.fileno())
+            after = os.fstat(source.fileno())
+            current = JAR.stat()
+        def identity(stat):
+            return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+        if identity(before) != identity(after) or identity(before) != identity(current):
+            raise RuntimeError('JAR đang được build; chờ bản hoàn chỉnh rồi thử lại.')
+        with zipfile.ZipFile(temporary) as archive:
+            corrupt = archive.testzip()
+            if corrupt:
+                raise RuntimeError(f'JAR có entry bị lỗi CRC: {corrupt}')
+            manifest = archive.read('META-INF/MANIFEST.MF').decode('utf-8')
+            # Continuation lines belong to the previous manifest attribute.
+            manifest = manifest.replace('\r\n', '\n').replace('\n ', '')
+            attributes = dict(line.split(': ', 1) for line in manifest.split('\n\n', 1)[0].splitlines()
+                              if ': ' in line)
+            main = attributes.get('Main-Class', '')
+            if not main or main.replace('.', '/') + '.class' not in archive.namelist():
+                raise RuntimeError('JAR chưa có Main-Class hợp lệ; cần bản executable đã repackage.')
+            start = attributes.get('Start-Class')
+            if start and 'BOOT-INF/classes/' + start.replace('.', '/') + '.class' not in archive.namelist():
+                raise RuntimeError('JAR chưa có Start-Class của ứng dụng.')
+        temporary.chmod(0o444)
+        snapshot = temporary.with_suffix('')
+        os.replace(temporary, snapshot)
+        return snapshot
+    except (zipfile.BadZipFile, KeyError, UnicodeError) as error:
+        raise RuntimeError('JAR chưa hoàn chỉnh hoặc không phải executable archive.') from error
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+def cleanup_app_snapshot(process):
+    """Only our own artifact, and only after its Java process has actually exited."""
+    if process is None or process.poll() is None:
+        return
+    snapshot = getattr(process, '_runtime_jar', None)
+    if isinstance(snapshot, Path):
+        try:
+            snapshot.unlink(missing_ok=True)
+            process._runtime_jar = None
+        except OSError as error:
+            log(f'Chưa dọn được JAR đã dừng: {error}')
+
+
 def start_app(url, port):
+    snapshot = snapshot_jar()
+    process = None
     env = os.environ.copy()
     env.update(PUBLIC_ORIGIN=url, SERVER_PORT=str(port))
-    log_file = APP_LOG.open('a')
-    log_file.write(f'\n===== app start {datetime.now():%Y-%m-%d %H:%M:%S} (origin {url}) =====\n')
-    log_file.flush()
-    return subprocess.Popen(['java', '-jar', str(JAR), '--spring.profiles.active=share'],
-                            cwd=ROOT, env=env, stdout=log_file, stderr=subprocess.STDOUT, text=True)
+    try:
+        with APP_LOG.open('a') as log_file:
+            log_file.write(f'\n===== app start {datetime.now():%Y-%m-%d %H:%M:%S} (origin {url}, jar {snapshot.name}) =====\n')
+            log_file.flush()
+            process = subprocess.Popen(['java', '-jar', str(snapshot), '--spring.profiles.active=share'],
+                                       cwd=ROOT, env=env, stdout=log_file, stderr=subprocess.STDOUT, text=True)
+        process._runtime_jar = snapshot
+        return process
+    except BaseException:
+        if process is None:
+            snapshot.unlink(missing_ok=True)
+        else:
+            cleanup_app_snapshot(process)
+        raise
 
 
 def start_caffeinate():
@@ -231,6 +303,7 @@ def start_caffeinate():
 
 def stop(process, name, timeout=15):
     if process is None or process.poll() is not None:
+        cleanup_app_snapshot(process)
         return
     log(f'Dừng {name} (pid {process.pid})')
     process.terminate()
@@ -239,6 +312,7 @@ def stop(process, name, timeout=15):
     except subprocess.TimeoutExpired:
         process.kill()
         process.wait()
+    cleanup_app_snapshot(process)
 
 
 def main():
@@ -272,6 +346,7 @@ def main():
     tunnel = None            # Popen when we launched the tunnel ourselves
     tunnel_pid = None        # pid of an adopted tunnel
     app = None
+    app_started_at = None
     current_url = None
     unhealthy = 0
     db_warned = False
@@ -357,6 +432,7 @@ def main():
             if app is None or app.poll() is not None:
                 if app is not None:
                     log(f'App đã dừng (exit {app.returncode}) — khởi động lại…')
+                    cleanup_app_snapshot(app)
                     app = None
                 if port_open(port):
                     if not monitoring_external_app:
@@ -365,11 +441,22 @@ def main():
                 else:
                     log('Khởi động app Java…')
                     monitoring_external_app = False
-                    app = start_app(current_url, port)
+                    try:
+                        app = start_app(current_url, port)
+                    except (OSError, RuntimeError) as error:
+                        log(f'Chưa khởi động app: {error} Thử lại sau {HEALTH_INTERVAL} giây; giữ tunnel và link.')
+                        time.sleep(HEALTH_INTERVAL)
+                        continue
+                    app_started_at = time.monotonic()
                     unhealthy = 0
 
             # --- local health ---
-            if http_ok(port):
+            local_healthy = http_ok(port)
+            if local_healthy:
+                unhealthy = 0
+                app_started_at = None
+            elif (app is not None and app.poll() is None and app_started_at is not None
+                  and time.monotonic() - app_started_at < STARTUP_GRACE_SECONDS):
                 unhealthy = 0
             else:
                 unhealthy += 1
@@ -381,7 +468,11 @@ def main():
                     unhealthy = 0
 
             # --- public health: a tunnel can stay "alive" while the edge drops it ---
-            if current_url and cycle % PUBLIC_CHECK_EVERY == 0:
+            # An unavailable origin is an app problem; replacing the tunnel would
+            # only invalidate the shared link without fixing it.
+            if not local_healthy:
+                public_failures = 0
+            if local_healthy and current_url and cycle % PUBLIC_CHECK_EVERY == 0:
                 # Safety sweep: two tunnels on one port would mean two live links.
                 # Only ever remove extras when our own tunnel is positively identified,
                 # otherwise leave everything alone rather than risk killing the only one.

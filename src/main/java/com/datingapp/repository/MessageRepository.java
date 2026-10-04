@@ -23,4 +23,20 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
     java.util.List<Message> findByMatch_IdAndPinnedTrueAndRecalledAtIsNullOrderByIdDesc(Long matchId);
 
     Page<Message> findBySensitiveTrueOrderByIdDesc(Pageable pageable);
+
+    // LOCATE treats %, _ and escape characters literally; user input is never a LIKE pattern.
+    @org.springframework.data.jpa.repository.Query("""
+            select m from Message m where m.match.id = :matchId
+            and m.recalledAt is null and (m.sensitive is null or m.sensitive = false)
+            and (locate(lower(:query), lower(coalesce(m.content, ''))) > 0
+                 or locate(lower(:query), lower(coalesce(m.locationLabel, ''))) > 0)
+            order by m.id desc
+            """)
+    org.springframework.data.domain.Slice<Message> searchLiteral(
+            @org.springframework.data.repository.query.Param("matchId") Long matchId,
+            @org.springframework.data.repository.query.Param("query") String query, Pageable pageable);
+
+    java.util.List<Message> findByMatch_IdAndIdLessThanOrderByIdDesc(Long matchId, Long messageId, Pageable pageable);
+
+    java.util.List<Message> findByMatch_IdAndIdGreaterThanOrderByIdAsc(Long matchId, Long messageId, Pageable pageable);
 }

@@ -5,6 +5,9 @@ import com.datingapp.dto.chat.ChatLocationRequest;
 import com.datingapp.dto.chat.ChatMessageResponse;
 import com.datingapp.dto.chat.ChatSendRequest;
 import com.datingapp.dto.chat.ReactionResponse;
+import com.datingapp.dto.chat.ChatSearchResponse;
+import com.datingapp.dto.chat.ChatContextResponse;
+import com.datingapp.dto.chat.ChatIcebreakersResponse;
 import com.datingapp.entity.Match;
 import com.datingapp.entity.MediaFile;
 import com.datingapp.entity.Message;
@@ -36,6 +39,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.ArrayList;
 import java.util.stream.Collectors;
 
 @Service
@@ -211,6 +215,124 @@ public class ChatService {
         return new ChatHistoryResponse(messages, safePage, safeSize, result.hasNext(), calls);
     }
 
+    @Transactional(readOnly = true)
+    public ChatSearchResponse search(DatingUserPrincipal principal, Long matchId, String query, int page, int size) {
+        interactionPolicy.requireActiveMatch(matchId, principal.getUserId());
+        String term = query == null ? "" : query.strip();
+        if (term.length() < 2 || term.length() > 120 || term.codePoints().anyMatch(Character::isISOControl)) {
+            throw new BadRequestException("Từ khóa tìm kiếm cần từ 2 đến 120 ký tự.");
+        }
+        if (page < 0 || page > 1000 || size < 1 || size > 20) {
+            throw new BadRequestException("Trang tìm kiếm không hợp lệ; mỗi trang tối đa 20 kết quả.");
+        }
+        List<String> keywords = normalizedKeywords(principal.getUserId());
+        int skip = page * size, visible = 0, candidatePage = 0;
+        List<ChatSearchResponse.Item> items = new ArrayList<>();
+        boolean more;
+        do {
+            // Filter before visible pagination, so private keyword matches cannot create missing pages.
+            var candidates = messageRepository.searchLiteral(matchId, term, PageRequest.of(candidatePage++, 100));
+            for (Message message : candidates) {
+                if (message.getRecalledAt() != null || Boolean.TRUE.equals(message.getSensitive())
+                        || keywordHidden(message, principal.getUserId(), keywords)) continue;
+                if (visible++ < skip) continue;
+                String text = message.getContent() != null ? message.getContent() : message.getLocationLabel();
+                items.add(new ChatSearchResponse.Item(message.getId(),
+                        message.getSender() == null ? null : message.getSender().getId(), message.getMessageType(),
+                        searchExcerpt(text, term), message.getCreatedAt()));
+                if (items.size() > size) {
+                    return new ChatSearchResponse(List.copyOf(items.subList(0, size)), page, size, true);
+                }
+            }
+            more = candidates.hasNext();
+        } while (more);
+        return new ChatSearchResponse(List.copyOf(items), page, size, false);
+    }
+
+    @Transactional(readOnly = true)
+    public ChatContextResponse context(DatingUserPrincipal principal, Long matchId, Long messageId) {
+        interactionPolicy.requireActiveMatch(matchId, principal.getUserId());
+        Message target = messageRepository.findById(messageId)
+                .filter(message -> message.getMatch().getId().equals(matchId))
+                .orElseThrow(() -> new NotFoundException("Tin nhắn không tồn tại."));
+        List<String> keywords = normalizedKeywords(principal.getUserId());
+        if (target.getRecalledAt() != null || Boolean.TRUE.equals(target.getSensitive())
+                || keywordHidden(target, principal.getUserId(), keywords)) {
+            throw new NotFoundException("Tin nhắn không còn hiển thị trong tìm kiếm.");
+        }
+        List<Message> context = new ArrayList<>(messageRepository.findByMatch_IdAndIdLessThanOrderByIdDesc(
+                matchId, messageId, PageRequest.of(0, 8)));
+        context.add(target);
+        context.addAll(messageRepository.findByMatch_IdAndIdGreaterThanOrderByIdAsc(
+                matchId, messageId, PageRequest.of(0, 8)));
+        var ordered = context.stream().filter(message -> !keywordHidden(message, principal.getUserId(), keywords))
+                .sorted(Comparator.comparing(Message::getId)).toList();
+        var reactions = reactionsFor(ordered.stream().map(Message::getId).toList());
+        return new ChatContextResponse(messageId, ordered.stream().map(message -> {
+            var parent = message.getReplyTo();
+            var reply = parent != null && keywordHidden(parent, principal.getUserId(), keywords)
+                    ? new ChatMessageResponse.ReplyPreview(parent.getId(),
+                        parent.getSender() == null ? null : parent.getSender().getId(), parent.getMessageType(),
+                        "Tin nhắn được ẩn theo tùy chọn của bạn", parent.getRecalledAt() != null)
+                    : replyPreview(parent);
+            return toResponse(message, reactions.getOrDefault(message.getId(), List.of()), reply);
+        }).toList());
+    }
+
+    @Transactional(readOnly = true)
+    public ChatIcebreakersResponse icebreakers(DatingUserPrincipal principal, Long matchId) {
+        Match match = interactionPolicy.requireActiveMatch(matchId, principal.getUserId());
+        User self = match.getUserLow().getId().equals(principal.getUserId()) ? match.getUserLow() : match.getUserHigh();
+        User other = self == match.getUserLow() ? match.getUserHigh() : match.getUserLow();
+        List<String> shared = List.of();
+        if (self.getProfile() != null && other.getProfile() != null) {
+            var otherIds = other.getProfile().getInterests().stream().map(com.datingapp.entity.Interest::getId)
+                    .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
+            shared = self.getProfile().getInterests().stream()
+                    .filter(interest -> otherIds.contains(interest.getId()))
+                    .map(com.datingapp.entity.Interest::getName).filter(java.util.Objects::nonNull)
+                    .distinct().sorted().limit(3).toList();
+        }
+        List<String> suggestions = new ArrayList<>();
+        for (String interest : shared) {
+            suggestions.add("Mình thấy chúng ta cùng thích " + interest + ". Bạn bắt đầu thích điều này từ khi nào?");
+        }
+        if (suggestions.isEmpty()) {
+            suggestions.addAll(List.of("Gần đây có điều gì nhỏ làm bạn thấy vui không?",
+                    "Nếu có một ngày rảnh hoàn toàn, bạn muốn làm gì?", "Bạn muốn kể một điều thú vị về mình không?"));
+        }
+        // Suggestions must respect the recipient's receiving preferences too.
+        List<String> recipientKeywords = normalizedKeywords(other.getId());
+        suggestions.removeIf(suggestion -> containsKeyword(suggestion, recipientKeywords));
+        return new ChatIcebreakersResponse(shared, List.copyOf(suggestions));
+    }
+
+    private List<String> normalizedKeywords(Long userId) {
+        return personalKeywords.list(userId).stream().map(PersonalKeywordService::normalize)
+                .filter(term -> !term.isBlank()).toList();
+    }
+
+    private boolean keywordHidden(Message message, Long viewerId, List<String> keywords) {
+        return message.getSender() != null && !message.getSender().getId().equals(viewerId)
+                && (containsKeyword(message.getContent(), keywords) || containsKeyword(message.getLocationLabel(), keywords));
+    }
+
+    private boolean containsKeyword(String content, List<String> keywords) {
+        if (content == null || keywords.isEmpty()) return false;
+        String normalized = " " + PersonalKeywordService.normalize(content) + " ";
+        return keywords.stream().anyMatch(keyword -> normalized.contains(" " + keyword + " "));
+    }
+
+    private String searchExcerpt(String value, String term) {
+        if (value == null) return "";
+        int match = value.toLowerCase(java.util.Locale.ROOT).indexOf(term.toLowerCase(java.util.Locale.ROOT));
+        int start = Math.max(0, match - 55), end = Math.min(value.length(), start + 180);
+        // Do not split UTF-16 pairs at excerpt boundaries.
+        if (start > 0 && Character.isLowSurrogate(value.charAt(start))) start--;
+        if (end < value.length() && end > 0 && Character.isHighSurrogate(value.charAt(end - 1))) end--;
+        return (start > 0 ? "…" : "") + value.substring(start, end) + (end < value.length() ? "…" : "");
+    }
+
     @Transactional
     public ChatMessageResponse react(DatingUserPrincipal principal, Long matchId, Long messageId, String emoji) {
         if (matchId == null || messageId == null) {
@@ -268,8 +390,11 @@ public class ChatService {
     @Transactional(readOnly = true)
     public List<ChatMessageResponse> pinned(DatingUserPrincipal principal, Long matchId) {
         interactionPolicy.requireActiveMatch(matchId, principal.getUserId());
-        return messageRepository.findByMatch_IdAndPinnedTrueAndRecalledAtIsNullOrderByIdDesc(matchId)
-                .stream().map(this::toResponse).toList();
+        List<Message> messages = messageRepository.findByMatch_IdAndPinnedTrueAndRecalledAtIsNullOrderByIdDesc(matchId);
+        Map<Long, List<ReactionResponse>> reactions = reactionsFor(messages.stream().map(Message::getId).toList());
+        return messages.stream()
+                .map(message -> toResponse(message, reactions.getOrDefault(message.getId(), List.of())))
+                .toList();
     }
 
     @Transactional
@@ -333,6 +458,11 @@ public class ChatService {
     }
 
     private ChatMessageResponse toResponse(Message message, List<ReactionResponse> reactions) {
+        return toResponse(message, reactions, replyPreview(message.getReplyTo()));
+    }
+
+    private ChatMessageResponse toResponse(Message message, List<ReactionResponse> reactions,
+                                            ChatMessageResponse.ReplyPreview reply) {
         boolean recalled = message.getRecalledAt() != null;
         MediaFile media = recalled ? null : message.getMediaFile();
         return new ChatMessageResponse(message.getId(), message.getMatch().getId(),
@@ -346,7 +476,7 @@ public class ChatService {
                 recalled ? null : message.getLatitude(), recalled ? null : message.getLongitude(), recalled ? null : message.getLocationLabel(),
                 message.getCreatedAt(), message.getSeenAt(), recalled ? List.of() : reactions,
                 !recalled && Boolean.TRUE.equals(message.getSensitive()), recalled ? null : message.getModerationNote(),
-                recalled ? null : replyPreview(message.getReplyTo()), message.getRecalledAt(), !recalled && message.isPinned(),
+                recalled ? null : reply, message.getRecalledAt(), !recalled && message.isPinned(),
                 message.getVersion() == null ? 0 : message.getVersion());
     }
 

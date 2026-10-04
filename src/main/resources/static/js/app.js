@@ -1,8 +1,22 @@
 (function () {
     let realtimePromise = null;
     let realtimeClient = null;
+    let realtimeWaiter = null;
+    let realtimeRetry = null;
+    let realtimeSuspended = false;
+    let connectedBefore = false;
     const subscriptions = new Map();
     let subscriptionId = 0;
+
+    // getRandomValues is available on HTTP LAN hosts where randomUUID is absent.
+    function requestId() {
+        if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        bytes[6] = (bytes[6] & 15) | 64;
+        bytes[8] = (bytes[8] & 63) | 128;
+        const hex = Array.from(bytes, (value) => value.toString(16).padStart(2, '0')).join('');
+        return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+    }
 
     function realtimeState(state, label) {
         document.querySelectorAll('[data-realtime-status]').forEach((element) => {
@@ -87,9 +101,28 @@
 
     function connectRealtime() {
         if (!window.StompJs) return Promise.resolve(null);
+        if (realtimeSuspended) return Promise.reject(new Error('Trang đang tạm dừng.'));
+        if (realtimeClient?.connected) return Promise.resolve(realtimeClient);
         if (realtimePromise) return realtimePromise;
-        realtimePromise = (async () => {
+        clearTimeout(realtimeRetry);
+        const pending = new Promise((resolve, reject) => {
+            const timer = setTimeout(() => settle(new Error('Kết nối realtime quá thời gian chờ.')), 10000);
+            function settle(error, client) {
+                clearTimeout(timer);
+                realtimePromise = null;
+                realtimeWaiter = null;
+                if (error) reject(error); else resolve(client);
+            }
+            realtimeWaiter = settle;
+        });
+        realtimePromise = pending;
+        // Keep one STOMP client and let its reconnect loop recover the socket.
+        // A timed-out caller may retry while that same client is still reconnecting.
+        if (realtimeClient) return pending;
+        const waiter = realtimeWaiter;
+        (async () => {
             const token = await csrf();
+            if (realtimeSuspended || waiter !== realtimeWaiter) return;
             const scheme = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
             const client = new StompJs.Client({
                 brokerURL: `${scheme}//${window.location.host}/ws`,
@@ -103,39 +136,37 @@
                 detail: frame.headers.message || 'Kết nối realtime gặp lỗi.'
             }));
             client.onWebSocketClose = () => {
+                if (realtimeClient !== client) return;
+                subscriptions.forEach((entry) => { entry.active = null; });
                 realtimeState('offline', 'Đang kết nối lại…');
                 document.dispatchEvent(new Event('app:realtime-close'));
             };
             realtimeClient = client;
-            await new Promise((resolve, reject) => {
-                const timer = setTimeout(() => reject(new Error('Kết nối realtime quá thời gian chờ.')), 10000);
-                let connectedBefore = false;
-                client.onConnect = () => {
-                    clearTimeout(timer);
-                    subscriptions.forEach((entry) => { entry.active = client.subscribe(entry.destination, entry.handler); });
-                    realtimeState('connected', 'Sẵn sàng trò chuyện');
-                    document.dispatchEvent(new CustomEvent('app:realtime-ready', {detail: {reconnected: connectedBefore}}));
-                    connectedBefore = true;
-                    resolve();
-                };
-                client.onWebSocketError = () => {};
-                client.activate();
-            });
-            return client;
-        })().catch((error) => {
-            realtimeClient?.deactivate();
-            realtimeClient = null;
-            realtimePromise = null;
-            throw error;
+            client.onConnect = () => {
+                if (realtimeClient !== client || realtimeSuspended) return;
+                subscriptions.forEach((entry) => { entry.active = client.subscribe(entry.destination, entry.handler); });
+                realtimeState('connected', 'Sẵn sàng trò chuyện');
+                realtimeWaiter?.(null, client);
+                document.dispatchEvent(new CustomEvent('app:realtime-ready', {detail: {reconnected: connectedBefore}}));
+                connectedBefore = true;
+            };
+            client.onWebSocketError = () => {};
+            client.activate();
+        })().catch((error) => { if (waiter === realtimeWaiter) waiter(error); });
+        pending.catch(() => {
+            if (!realtimeClient && !realtimeSuspended) {
+                realtimeRetry = setTimeout(() => { if (!document.hidden) connectRealtime().catch(() => {}); }, 3000);
+            }
         });
-        return realtimePromise;
+        return pending;
     }
 
     document.addEventListener('DOMContentLoaded', () => {
         const main = document.querySelector('main');
         if (main) main.id = 'main-content';
         const pathname = window.location.pathname;
-        document.querySelectorAll('.nav-link, .mobile-nav a').forEach((link) => {
+        // Page tabs own their active state; route highlighting only belongs to navigation.
+        document.querySelectorAll('.app-navbar .nav-link, .mobile-nav a').forEach((link) => {
             const href = link.getAttribute('href');
             const active = pathname === href || (href === '/profile' && pathname.startsWith('/profile/'))
                 || (href === '/matches' && (pathname.startsWith('/chat/') || pathname.startsWith('/call/')));
@@ -155,8 +186,11 @@
             button.disabled = true;
             try {
                 await api('/api/auth/logout', {method: 'POST'});
-            } catch (_) { /* Logout locally even if the old session expired. */ }
-            window.location.assign('/login');
+                window.location.assign('/');
+            } catch (error) {
+                button.disabled = false;
+                toast(error.message || 'Chưa thể đăng xuất. Vui lòng thử lại.', 'danger');
+            }
         }));
         api('/api/notifications?size=1').then((page) => {
             document.querySelectorAll('[data-unread-count]').forEach((badge) => {
@@ -175,7 +209,6 @@
             nav.insertBefore(link, anchor);
         }).catch(() => {});
         if (window.StompJs) {
-            connectRealtime().then((client) => {
                 subscribe('/user/queue/matches', (frame) => document.dispatchEvent(new CustomEvent('app:match-state', {detail: JSON.parse(frame.body)})));
                 subscribe('/user/queue/notifications', (frame) => {
                     const notification = JSON.parse(frame.body);
@@ -199,7 +232,7 @@
                     document.dispatchEvent(new CustomEvent('app:call', {detail: event}));
 
                 });
-            }).catch(() => realtimeState('offline', 'Trò chuyện trực tiếp chưa sẵn sàng'));
+            connectRealtime().catch(() => realtimeState('offline', 'Trò chuyện trực tiếp chưa sẵn sàng'));
         }
     });
 
@@ -295,7 +328,23 @@
     }
 
     window.addEventListener('pagehide', () => {
-        try { realtimeClient?.deactivate(); } catch (_) { /* page is unloading; nothing to recover */ }
+        realtimeSuspended = true;
+        clearTimeout(realtimeRetry);
+        realtimeWaiter?.(new Error('Trang đang tạm dừng.'));
+        const client = realtimeClient;
+        realtimeClient = null;
+        subscriptions.forEach((entry) => { entry.active = null; });
+        try { client?.deactivate(); } catch (_) { /* page is unloading; nothing to recover */ }
     });
-    window.App = {api, csrf, node, renderProblem, clearProblem, emptyState, connectRealtime, subscribe, csrfCookie, toast, heartBurst, photoCarousel};
+    window.addEventListener('pageshow', (event) => {
+        if (!event.persisted) return;
+        realtimeSuspended = false;
+        connectRealtime().catch(() => {});
+    });
+    const resumeRealtime = () => {
+        if (!document.hidden && !realtimeSuspended && window.StompJs) connectRealtime().catch(() => {});
+    };
+    window.addEventListener('online', resumeRealtime);
+    document.addEventListener('visibilitychange', resumeRealtime);
+    window.App = {api, csrf, requestId, node, renderProblem, clearProblem, emptyState, connectRealtime, subscribe, csrfCookie, toast, heartBurst, photoCarousel};
 })();

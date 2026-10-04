@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Kết nối & lịch sử')}"></head>
+<head th:replace="~{fragments/layout :: appHead('Kết nối & lịch sử')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navigation}"></nav>
 <main class="container app-main">
@@ -17,5 +17,5 @@
     <nav class="connection-pagination mt-4" aria-label="Phân trang kết nối"><button class="btn btn-sm btn-outline-secondary" type="button" data-match-prev disabled>← Trang trước</button><span class="small text-secondary" data-match-page>Trang 1</span><button class="btn btn-sm btn-outline-secondary" type="button" data-match-next disabled>Trang sau →</button></nav>
     <dialog class="connection-confirm" data-unmatch-dialog aria-labelledby="unmatch-title" aria-describedby="unmatch-description"><form method="dialog"><span class="connection-confirm-icon" aria-hidden="true">♡</span><h2 class="h4" id="unmatch-title">Bạn muốn hủy kết nối?</h2><p id="unmatch-description" class="text-secondary">Cuộc trò chuyện sẽ tạm đóng. Bạn có thể hoàn tác trong thời hạn cho phép nếu kết nối vẫn đủ điều kiện.</p><p class="small text-secondary">Lịch sử tin nhắn được giữ lại. Cuộc gọi đang diễn ra sẽ kết thúc.</p><div class="d-flex justify-content-end gap-2 flex-wrap"><button class="btn btn-outline-secondary" value="cancel" autofocus>Giữ kết nối</button><button class="btn btn-rose" value="confirm">Hủy kết nối</button></div></form></dialog>
 </main>
-<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js"></script><script src="/js/matches.js"></script>
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="/vendor/stompjs/stomp.umd.min.js"></script><script src="/js/app.js?v=20261004-expressive"></script><script src="/js/matches.js"></script>
 </body></html>

@@ -1,8 +1,14 @@
 /* Motion and illustrated landscapes, inspired by layered scenery. */
 :root {
     --motion-fast: 160ms;
+    --motion-press: 110ms;
+    --motion-enter: 280ms;
+    --motion-reveal: 420ms;
+    --motion-stagger: 55ms;
+    --motion-exit: 180ms;
     --motion-page: 240ms;
     --motion-ease: cubic-bezier(.22, 1, .36, 1);
+    --motion-exit-ease: cubic-bezier(.4, 0, .8, .3);
     --scene-sky: #f5d7c3;
     --scene-far: #c88e9b;
     --scene-middle: #a15978;
@@ -21,14 +27,18 @@
     main { view-transition-name: page-content; }
     .app-navbar { view-transition-name: top-navigation; }
     .mobile-nav { view-transition-name: bottom-navigation; }
+    .public-brand { view-transition-name: public-brand; }
+    .public-atmosphere { view-transition-name: public-atmosphere; }
     ::view-transition-group(*) { animation-duration: var(--motion-page); animation-timing-function: var(--motion-ease); }
     ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
     ::view-transition-old(page-content) { animation: page-leave 140ms ease-out both; }
     ::view-transition-new(page-content) { animation: page-arrive var(--motion-page) var(--motion-ease) both; }
     ::view-transition-old(top-navigation), ::view-transition-old(bottom-navigation) { animation: none; opacity: 0; }
     ::view-transition-new(top-navigation), ::view-transition-new(bottom-navigation) { animation: none; }
+    ::view-transition-old(public-atmosphere), ::view-transition-new(public-atmosphere) { animation: none; }
     ::view-transition { pointer-events: none; }
 }
+html:has(body.public-page) { --motion-page: 280ms; }
 @keyframes page-leave { to { opacity: 0; transform: translateY(-4px); } }
 @keyframes page-arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
@@ -94,32 +104,118 @@
 @keyframes connection-heart { 0%, 20% { opacity: 0; scale: .7; } 75% { scale: 1.06; } 100% { opacity: 1; scale: 1; } }
 
 /* Consistent micro-interactions, without changing layout or moving form controls. */
-.btn { transition-timing-function: var(--motion-ease); }
-.btn:disabled, .btn.disabled { transform: none !important; box-shadow: none; cursor: wait; }
-.btn:active:not(:disabled):not(.disabled) { transform: scale(.975); }
-.form-control, .form-select { transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease; }
+.btn {
+    transition: transform var(--motion-fast) var(--motion-ease),
+        scale var(--motion-press) var(--motion-ease),
+        box-shadow var(--motion-fast) ease, background-color var(--motion-fast) ease,
+        color var(--motion-fast) ease, border-color var(--motion-fast) ease;
+}
+.btn:disabled, .btn.disabled, .btn[aria-disabled="true"], .swipe-action:disabled, .swipe-action[aria-disabled="true"] {
+    transform: none !important; box-shadow: none; cursor: not-allowed;
+}
+/* Native disabled buttons remain inert, but must keep their hit area. Otherwise
+   Bootstrap's pointer-events:none turns a disabled click into a background click. */
+button.btn:disabled, fieldset:disabled button.btn { pointer-events: auto; }
+.btn[aria-busy="true"], .swipe-action[aria-busy="true"] { cursor: wait; }
+.swipe-action:disabled { opacity: .5; }
+.btn:active:not(:disabled):not(.disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
+    transform: scale(.975); transition-duration: var(--motion-press);
+}
+.btn[aria-busy="true"] { transform: none !important; }
+.btn.is-motion-pressed:not(:disabled):not(.disabled):not([aria-disabled="true"]):not([aria-busy="true"]) { scale: .985; }
+.btn:disabled, .btn.disabled, .btn[aria-disabled="true"], .btn[aria-busy="true"] { scale: 1 !important; }
+/* Individual scale composes with icon rotation and never moves surrounding content. */
+.swipe-action, .theme-toggle, .effects-toggle, .scroll-top {
+    transition: scale var(--motion-press) var(--motion-ease), transform var(--motion-fast) var(--motion-ease),
+        color var(--motion-fast) ease, background-color var(--motion-fast) ease,
+        border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
+}
+:is(.swipe-action, .theme-toggle, .effects-toggle, .scroll-top, .settings-tabs .nav-link, .connection-tabs button).is-motion-pressed:not(:disabled):not(.disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
+    scale: .98;
+}
+:is(.swipe-action, .theme-toggle, .effects-toggle, .scroll-top, .settings-tabs .nav-link, .connection-tabs button):is(:disabled, .disabled, [aria-disabled="true"], [aria-busy="true"]) {
+    scale: 1 !important;
+}
+.swipe-action:active:not(:disabled):not(.disabled):not([aria-disabled="true"]):not([aria-busy="true"]) { transform: none; scale: .98; }
+/* Only named icons move. Loading spinners keep their own rotation untouched. */
+.btn > .button-icon, .btn > .btn-icon, .btn > svg:not([class*="spinner"]) {
+    transition: translate var(--motion-fast) var(--motion-ease);
+}
+.btn-rose { isolation: isolate; }
+.btn-rose::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(105deg, transparent 25%, #ffffff20 50%, transparent 75%);
+    transform: translateX(-110%); opacity: 0;
+}
+.form-control, .form-select { transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease, background-color var(--motion-fast) ease; }
 .form-control:focus, .form-select:focus { border-color: var(--rose-soft); box-shadow: 0 0 0 4px color-mix(in srgb, var(--rose) 12%, transparent); }
 .app-navbar .nav-link { position: relative; }
-.app-navbar .nav-link::after { content: ''; position: absolute; left: 25%; right: 25%; bottom: .3rem; height: 2px; border-radius: 2px; background: var(--rose); scale: 0 1; transition: scale 180ms var(--motion-ease); }
+.app-navbar .nav-link::after { content: ''; position: absolute; left: 25%; right: 25%; bottom: .3rem; height: 2px; border-radius: 2px; background: var(--rose); scale: 0 1; transition: scale var(--motion-fast) var(--motion-ease); }
 .app-navbar .nav-link:hover::after, .app-navbar .nav-link:focus-visible::after { scale: 1; }
 .app-navbar .nav-link.active::after { scale: 0; }
 .step-card { position: relative; overflow: hidden; }
 .step-card::after { content: ''; position: absolute; width: 100px; height: 100px; border: 1px solid var(--line); border-radius: 50%; right: -55px; top: -55px; transition: scale 280ms var(--motion-ease); pointer-events: none; }
-.step-card .step-number { transition: color 180ms ease; }
+.step-card .step-number { transition: color var(--motion-fast) ease; }
 .photo-carousel .carousel-slide img { transition: scale 350ms var(--motion-ease); }
 @media (hover: hover) and (pointer: fine) {
-    .btn:hover:not(:disabled):not(.disabled) { transform: translateY(-2px); box-shadow: 0 6px 16px var(--shadow-lg); }
+    .btn:hover:not(:disabled):not(.disabled):not([aria-disabled="true"]):not([aria-busy="true"]):not(:active) {
+        transform: translateY(-2px); box-shadow: 0 5px 14px var(--shadow-lg);
+    }
+    .btn-rose:hover:not(:disabled):not(.disabled):not([aria-disabled="true"]):not([aria-busy="true"])::after,
+    .btn-rose:focus-visible:not(:disabled):not(.disabled):not([aria-disabled="true"])::after {
+        animation: button-sheen 560ms var(--motion-ease) both;
+    }
+    .btn:hover:not(:disabled):not(.disabled):not([aria-disabled="true"]):not([aria-busy="true"]) > .button-icon,
+    .btn:hover:not(:disabled):not(.disabled):not([aria-disabled="true"]):not([aria-busy="true"]) > .btn-icon,
+    .btn:hover:not(:disabled):not(.disabled):not([aria-disabled="true"]):not([aria-busy="true"]) > svg:not([class*="spinner"]) { translate: 2px 0; }
     .step-card:hover::after { scale: 1.6; }
     .step-card:hover .step-number { color: var(--rose); }
     .discovery-card:hover .carousel-slide img, .swipe-card:hover .carousel-slide img { scale: 1.025; }
+}
+@keyframes button-sheen {
+    0% { opacity: 0; transform: translateX(-110%); }
+    18%, 65% { opacity: 1; }
+    100% { opacity: 0; transform: translateX(110%); }
 }
 @media (hover: none) {
     .btn:hover, .card-hover:hover, a.step-card:hover, .discovery-card:hover { transform: none; }
 }
 [data-reveal], [data-reveal].is-visible { opacity: 1; transform: none; will-change: auto; }
-.progress-bar { transition: width 400ms var(--motion-ease); }
-.modal.fade .modal-dialog { transform: translateY(8px) scale(.98); transition: transform 200ms var(--motion-ease); }
+.progress-bar { transition: width var(--motion-reveal) var(--motion-ease); }
+.modal.fade .modal-dialog { transform: translateY(12px) scale(.98); transition: transform var(--motion-enter) var(--motion-ease); }
 .modal.show .modal-dialog { transform: none; }
+.modal.fade:not(.show) .modal-dialog { transition-duration: var(--motion-exit); }
+.modal-backdrop.fade { transition: opacity var(--motion-exit) ease; }
+.app-toast { animation: toastIn var(--motion-enter) var(--motion-ease) both; }
+.app-toast.leaving { animation: toastOut var(--motion-exit) var(--motion-exit-ease) forwards; }
+.app-toast.is-success .toast-icon { animation: success-settle 320ms var(--motion-ease) both; }
+@keyframes success-settle {
+    from { transform: scale(.7); opacity: .3; }
+    65% { transform: scale(1.12); opacity: 1; }
+    to { transform: scale(1); opacity: 1; }
+}
+.mobile-nav a { transition: color var(--motion-fast) ease, background-color var(--motion-fast) ease; }
+.mobile-nav-icon { transition: transform var(--motion-fast) var(--motion-ease); }
+.mobile-nav a:active .mobile-nav-icon { transform: scale(.9); }
+.mobile-nav a.active .mobile-nav-icon { color: var(--rose); }
+.settings-tabs .nav-link, .connection-tabs button {
+    min-height: 44px;
+    transition: color var(--motion-fast) ease, background-color var(--motion-fast) ease,
+        border-color var(--motion-fast) ease, transform var(--motion-fast) var(--motion-ease),
+        scale var(--motion-press) var(--motion-ease);
+}
+.settings-tabs .nav-link:active:not(:disabled):not(.disabled):not([aria-disabled="true"]):not([aria-busy="true"]),
+.connection-tabs button:active:not(:disabled):not(.disabled):not([aria-disabled="true"]):not([aria-busy="true"]) { scale: .98; }
+.settings-tabs .nav-link:focus-visible, .connection-tabs button:focus-visible,
+.swipe-action:focus-visible, .mobile-nav a:focus-visible {
+    outline: 3px solid var(--rose); outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+    .mobile-nav a:hover .mobile-nav-icon { transform: translateY(-2px); }
+    .settings-tabs .nav-link:hover:not(.active), .connection-tabs button:hover:not([aria-pressed="true"]) {
+        background: var(--blush); color: var(--rose);
+    }
+}
 
 /* A quiet local constellation, driven by actual matching state. */
 .matching-stage { position: relative; overflow: hidden; transition: border-color 260ms ease, box-shadow 260ms ease; }
@@ -127,7 +223,7 @@
 .match-orbit { position: relative; width: 150px; height: 150px; background: radial-gradient(circle, var(--blush), transparent 70%); }
 .match-orbit::before { inset: 10px; border: 1px solid var(--line); }
 .match-orbit::after { content: ''; position: absolute; inset: 29px; border: 1px solid var(--line); border-radius: 50%; }
-.match-dot { position: absolute; width: 12px; height: 12px; top: calc(50% - 6px); left: calc(50% - 6px); background: var(--rose); border: 3px solid var(--surface); border-radius: 50%; z-index: 1; transition: transform 450ms var(--motion-ease); }
+.match-dot { position: absolute; width: 12px; height: 12px; top: calc(50% - 6px); left: calc(50% - 6px); background: var(--rose); border: 3px solid var(--surface); border-radius: 50%; z-index: 1; transition: transform var(--motion-reveal) var(--motion-ease); }
 .match-dot-one { transform: translateX(-64px); }
 .match-dot-two { transform: translateX(64px); background: var(--rose-soft); }
 .match-orbit.searching .match-dot-one { animation: matching-orbit 4s linear infinite; }
@@ -173,7 +269,6 @@
 
 /* Keep Bootstrap controls and completion badges legible in the dark theme. */
 [data-theme="dark"] .navbar-toggler { border-color: var(--line); }
-[data-theme="dark"] .navbar-toggler-icon { filter: invert(1) brightness(1.5); }
 [data-theme="dark"] .profile-checklist .complete { background: #29342a; color: #bfd3b4; }
 
 /* Love details: a living illustration, a keepsake, and small confirmed-action bursts. */
@@ -189,10 +284,29 @@
 .scene-stars i:nth-child(even) { animation-delay: -2s; }
 .scene-in-view .scene-heart-glyph, .scene-in-view .scene-love-drift span, .scene-in-view .scene-stars i { animation-play-state: running; }
 .motion-paused .scene-heart-glyph, .motion-paused .scene-love-drift span, .motion-paused .scene-stars i { animation-play-state: paused; }
+/* Background tabs must not keep decorative loops running on pages without scenes. */
+.motion-paused *, .motion-paused *::before, .motion-paused *::after { animation-play-state: paused !important; }
+html[data-motion="reduced"] .btn:hover,
+html[data-motion="reduced"] .btn:active,
+html[data-motion="reduced"] .card-hover:hover,
+html[data-motion="reduced"] a.step-card:hover,
+html[data-motion="reduced"] .discovery-card:hover { transform: none !important; }
+html[data-motion="reduced"] .scene-heart,
+html[data-motion="reduced"] .step-card::after,
+html[data-motion="reduced"] .carousel-slide img { scale: 1 !important; }
+html[data-motion="reduced"] .scene-layer,
+html[data-motion="reduced"] .scene-sun,
+html[data-motion="reduced"] .scene-connection,
+html[data-motion="reduced"] .scene-note { transform: none !important; }
+html[data-motion="reduced"] .scene-love-drift,
+html[data-motion="reduced"] .love-particles { display: none !important; }
+html[data-motion="reduced"]::view-transition-group(*),
+html[data-motion="reduced"]::view-transition-old(*),
+html[data-motion="reduced"]::view-transition-new(*) { animation: none !important; }
 @keyframes love-heartbeat { 0%, 36%, 100% { transform: scale(1); } 10% { transform: scale(1.08); } 18% { transform: scale(1); } 26% { transform: scale(1.045); } }
 @keyframes love-drift { 0% { transform: translate(0, 0) rotate(-12deg); opacity: 0; } 18% { opacity: .5; } 75% { opacity: .3; } 100% { transform: translate(18px, -150px) rotate(15deg); opacity: 0; } }
 @keyframes love-twinkle { from { opacity: .25; transform: scale(.7); } to { opacity: .9; transform: scale(1.2); } }
-.step-love { position: absolute; right: 1.6rem; top: 1.3rem; font: 2.6rem Georgia, serif; color: var(--rose-soft); opacity: .45; transition: transform 300ms var(--motion-ease), opacity 200ms ease; pointer-events: none; }
+.step-love { position: absolute; right: 1.6rem; top: 1.3rem; font: 2.6rem Georgia, serif; color: var(--rose-soft); opacity: .45; transition: transform var(--motion-enter) var(--motion-ease), opacity var(--motion-fast) ease; pointer-events: none; }
 @media (hover: hover) and (pointer: fine) {
     .step-card:hover .step-love, .step-card:focus-visible .step-love { transform: translateY(-3px) rotate(-12deg) scale(1.15); opacity: 1; }
     .navbar-brand:hover .brand-heart { animation: love-heartbeat 800ms ease-in-out; }
@@ -203,6 +317,26 @@
 .love-particles { position: fixed; inset: 0; overflow: hidden; z-index: 1085; pointer-events: none; contain: strict; }
 .love-particle { position: absolute; color: var(--particle-color); line-height: 1; font-family: Georgia, serif; pointer-events: none; text-shadow: 0 2px 8px #922e461a; }
 [data-theme="dark"] .love-particle { color: #f1a5bd; text-shadow: 0 0 12px #e07b9255; }
+/* Decorative feedback stays above cards but below readable notifications. */
+.pointer-heart, .hover-heart { z-index: 1085; font-family: Georgia, serif; line-height: 1; user-select: none; }
+.pointer-heart { color: var(--rose-soft); }
+.hover-heart { color: var(--rose); }
+.love-particles, .love-particles * { pointer-events: none !important; user-select: none; }
+.motion-heart-layer { position: fixed; inset: 0; overflow: hidden; z-index: 1085; pointer-events: none; contain: strict; }
+.motion-click-heart {
+    position: absolute; display: block; pointer-events: none; user-select: none;
+    color: var(--rose); font-family: Georgia, serif; font-size: var(--heart-size, 16px); line-height: 1;
+    opacity: 0; animation: click-love var(--heart-duration, 900ms) var(--motion-ease) var(--heart-delay, 0ms) both;
+}
+@keyframes click-love {
+    0% { transform: translate(-50%, -50%) scale(.3); opacity: 0; }
+    14% { opacity: .85; }
+    100% {
+        transform: translate(calc(-50% + var(--heart-dx, 0px)), calc(-50% + var(--heart-dy, -60px)))
+            rotate(var(--heart-turn, 0deg)) scale(1.05);
+        opacity: 0;
+    }
+}
 .love-keepsake { position: relative; width: 104px; height: 74px; margin: 1.5rem auto 2.3rem; border: 1px solid var(--rose-soft); border-radius: 9px; background: var(--blush); isolation: isolate; }
 .love-keepsake::before { content: ''; position: absolute; inset: 0; clip-path: polygon(0 0, 50% 57%, 100% 0); background: var(--rose-soft); opacity: .35; }
 .love-keepsake::after { content: ''; position: absolute; inset: -22px; z-index: -1; border: 1px solid var(--line); border-radius: 50%; animation: keepsake-halo 650ms var(--motion-ease) both; }
@@ -226,9 +360,9 @@
 .connections-symbol { font: 5rem Georgia, serif; color: var(--rose-soft); line-height: 1; }
 .connection-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
 .connection-tabs { display: flex; padding: .25rem; background: var(--wash); border: 1px solid var(--line); border-radius: .8rem; gap: .25rem; }
-.connection-tabs button { border: 0; border-radius: .6rem; background: transparent; color: var(--muted); padding: .7rem 1rem; font-weight: 600; transition: background-color 160ms ease, color 160ms ease; }
+.connection-tabs button { border: 0; border-radius: .6rem; background: transparent; color: var(--muted); padding: .7rem 1rem; font-weight: 600; transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease; }
 .connection-tabs button[aria-pressed="true"] { background: var(--blush); color: var(--rose); }
-.connection-filters { display: flex; flex-wrap: wrap; gap: .75rem; }
+.connection-filters { display: flex; flex-wrap: wrap; gap: .75rem; min-width: 0; }
 .connection-filters .form-label { margin-bottom: .25rem; }
 .connection-filters select { min-width: 170px; }
 .connection-state { display: inline-block; border-radius: 2rem; padding: .2rem .6rem; font-size: .7rem; background: var(--wash); color: var(--muted); }
@@ -250,10 +384,42 @@
     .connections-symbol { display: none; }
     .connection-tabs { width: 100%; }
     .connection-tabs button { flex: 1; font-size: .8rem; padding: .7rem .5rem; }
-    .connection-filters, .connection-filters > div { flex: 1; }
+    .connection-filters { width: 100%; }
+    .connection-filters > div { flex: 1 1 10rem; min-width: 0; }
     .connection-filters select { min-width: 0; }
     .connection-undo { flex-wrap: wrap; }
     .connection-undo > div { flex-basis: 100%; }
     .connection-pagination { gap: .5rem; }
     .connection-pagination .btn { font-size: .72rem; }
+}
+
+/* This preference controls decoration independently of functional feedback. */
+html[data-effects="off"] :is(.love-bg, .love-particles, .motion-heart-layer, .motion-click-heart, .hover-heart, .pointer-heart, .scene-love-drift, .heart-burst) {
+    display: none !important;
+}
+html[data-effects="off"] :is(.scene-heart-glyph, .scene-stars i, .brand-heart, .landing-art-spark),
+html[data-effects="off"] .eyebrow::before,
+html[data-effects="off"] .empty-state::after {
+    animation: none !important;
+}
+html[data-effects="off"] .btn-rose::after { display: none; animation: none !important; }
+
+/* Keep meaningful states visible while removing spatial motion on request. */
+html[data-motion="reduced"] :is(.swipe-action, .theme-toggle, .effects-toggle, .scroll-top, .brand-heart, .mobile-nav-icon, .settings-tabs .nav-link, .connection-tabs button, .app-toast, .toast-icon) {
+    transform: none !important;
+}
+html[data-motion="reduced"] :is(.button-icon, .btn-icon, .btn > svg:not([class*="spinner"])) { translate: none !important; }
+html[data-motion="reduced"] :is(.love-particles, .motion-heart-layer, .motion-click-heart, .hover-heart, .pointer-heart) { display: none !important; }
+html[data-motion="reduced"] .btn.is-motion-pressed { scale: 1 !important; }
+html[data-motion="reduced"] :is(.swipe-action, .theme-toggle, .effects-toggle, .scroll-top, .settings-tabs .nav-link, .connection-tabs button) { scale: 1 !important; }
+html[data-motion="reduced"] .btn-rose::after { display: none; }
+@media (prefers-reduced-motion: reduce) {
+    .swipe-action, .theme-toggle, .effects-toggle, .scroll-top, .brand-heart, .mobile-nav-icon,
+    .settings-tabs .nav-link, .connection-tabs button, .app-toast, .toast-icon { transform: none !important; }
+    .button-icon, .btn-icon, .btn > svg:not([class*="spinner"]) { translate: none !important; }
+    .motion-heart-layer, .motion-click-heart { display: none !important; }
+    .btn.is-motion-pressed { scale: 1 !important; }
+    .swipe-action, .theme-toggle, .effects-toggle, .scroll-top,
+    .settings-tabs .nav-link, .connection-tabs button { scale: 1 !important; }
+    .btn-rose::after { display: none; }
 }

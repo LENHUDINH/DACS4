@@ -79,7 +79,10 @@
             button('accept').disabled = actionBusy || !client?.connected;
             button('reject').disabled = actionBusy;
             button('end').disabled = false;
-            starts.forEach((item) => { item.disabled = startBusy || Boolean(call) || !client?.connected; });
+            starts.forEach((item) => {
+                item.disabled = startBusy || Boolean(call);
+                item.title = client?.connected ? '' : 'Bấm để kết nối lại và bắt đầu cuộc gọi';
+            });
             $('.call-controls').hidden = ['idle', 'ended'].includes(next);
             const outgoing = owned && call?.callerId === userId;
             button('progress').hidden = !outgoing || ['idle', 'ended', 'elsewhere'].includes(next);
@@ -99,7 +102,7 @@
                 if (call) button('direction').textContent = outgoing ? 'Cuộc gọi đi' : 'Cuộc gọi đến';
             }
             document.dispatchEvent(new CustomEvent('app:call-state', {detail: {
-                available: !startBusy && !call && Boolean(client?.connected), state: next
+                available: !startBusy && !call, state: next
             }}));
         }
         function show() {
@@ -144,8 +147,10 @@
         }
         function cleanup() {
             epoch++;
+            startBusy = false;
             clearInterval(timer); clearInterval(ringTimer); ringTimer = null;
             clearTimeout(recoveryTimer); clearTimeout(failureTimer);
+            recoveryTimer = failureTimer = null;
             if (peer) {
                 peer.ontrack = peer.onicecandidate = peer.onconnectionstatechange = null;
                 peer.close();
@@ -266,6 +271,7 @@
                 if (connection.connectionState === 'connected') {
                     clearTimeout(recoveryTimer); clearTimeout(failureTimer);
                     recoveryTimer = failureTimer = null;
+                    restartAttempted = false;
                     render('active', 'Đã kết nối · Hãy chào nhau nhé');
                     if (!connectedAt) { connectedAt = Date.now(); startTimer(); }
                     if (!connectedSent) {
@@ -396,14 +402,28 @@
         async function offerOrRecover() {
             if (call?.callerId === userId) await offer(epoch, true);
         }
+        async function ensureReady() {
+            if (!userId) {
+                const me = await App.api('/api/auth/me');
+                userId = me.userId;
+            }
+            client = await App.connectRealtime();
+            if (!client?.connected) throw new Error('Chưa kết nối được cuộc gọi. Kiểm tra mạng rồi bấm gọi lại.');
+        }
         async function startCall(callType) {
             if (!matchId || !['VOICE', 'VIDEO'].includes(callType)) return;
-            if (startBusy || call || !client?.connected) return;
+            if (startBusy || call) return;
             startBusy = true;
             begin({matchId, callType, callerId: userId}, true);
             const token = epoch;
-            render('preparing', 'Đang chuẩn bị microphone và camera…'); panel.focus();
+            render('preparing', 'Đang kết nối cuộc gọi…'); panel.focus();
             try {
+                await ensureReady();
+                if (!live(token)) return;
+                identify({callerId: userId});
+                render('preparing', callType === 'VIDEO'
+                    ? 'Cho phép microphone và camera để gọi video…'
+                    : 'Cho phép microphone để gọi thoại…');
                 const matches = await App.api('/api/matches');
                 if (!live(token)) return;
                 const partner = matches.find((value) => value.id === matchId);
@@ -411,13 +431,13 @@
                 identify({calleeId: partner.otherUserId}); profile(call);
                 if (!await getMedia(callType === 'VIDEO', token) || !live(token)) return;
                 render('preparing', 'Đang gửi yêu cầu gọi…');
-                const data = await post('/api/calls', {matchId, clientRequestId: crypto.randomUUID(), callType});
+                const data = await post('/api/calls', {matchId, clientRequestId: App.requestId(), callType});
                 if (!live(token)) { await command('end', data); return; }
                 // Events may have already advanced the call while this response was in flight.
                 if (!call.callId) identify(data);
                 if (state === 'preparing') render('outgoing', 'Đang đổ chuông · Chờ trả lời…');
             } catch (error) { await fail(error, token); }
-            finally { startBusy = false; render(state); }
+            finally { if (live(token)) { startBusy = false; render(state); } }
         }
         starts.forEach((item) => item.addEventListener('click', () => startCall(item.dataset.startCall)));
         document.addEventListener('app:start-call', ({detail}) => { if (detail.matchId === matchId) startCall(detail.callType); });
@@ -484,7 +504,9 @@
             if (call && owned && state !== 'preparing') render(state, 'Mất kết nối tín hiệu · Đang kết nối lại…');
             else render(state);
         });
-        document.addEventListener('app:realtime-ready', ({detail}) => { if (detail.reconnected && userId) synchronize(); });
+        document.addEventListener('app:realtime-ready', () => {
+            ensureReady().then(() => { render(state); return synchronize(); }).catch(report);
+        });
         window.addEventListener('pagehide', () => {
             const target = call;
             if (owned && target?.callId) command('end', target, {keepalive: true}).catch(() => {});
@@ -493,13 +515,12 @@
         render('idle');
         (async () => {
             try {
-                const me = await App.api('/api/auth/me'); userId = me.userId;
-                client = await App.connectRealtime();
+                await ensureReady();
                 render(state);
                 await synchronize();
             } catch (error) {
                 if (host) report(error);
-                starts.forEach((item) => { item.disabled = true; item.title = 'Kết nối cuộc gọi chưa sẵn sàng. Hãy tải lại trang.'; });
+                render(state);
             }
         })();
     }
